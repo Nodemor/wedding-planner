@@ -66,22 +66,6 @@ The browser only talks to Next.js. The session is an httpOnly cookie, and `/bff/
 
 **Database**: the embedded one (PGlite) is for development. Production uses any Postgres server through `DATABASE_URL`. Migrations run when the API starts.
 
-**Motion**
-
-| Library | Used for |
-| --- | --- |
-| GSAP with ScrollTrigger, SplitText, DrawSVG | the hero film, headline reveal, line drawings that follow the scroll |
-| Three.js | the wax-sealed invitation and the lights around it. Loaded only when that section is near |
-| Motion | component interactions: tabs, dialogs, the category gallery, calendars |
-| Anime.js | the lamp flames |
-| Lenis | smooth wheel scrolling. Touch stays native |
-
-Everything has a still version for people who ask their device to reduce motion. All ornaments (Liyawela, betel leaf, moonstone, oil lamp, category scenes) are drawn as SVG in `apps/web/src/components/art`.
-
-The category gallery, package card, hold button and star rating are adapted from [React Bits](https://reactbits.dev). Its licence (MIT with the Commons Clause) allows use inside a site, but not selling the components themselves.
-
-**Writing style**: short sentences in sentence case, no em or en dashes in the interface.
-
 ## Booking flow
 
 ```
