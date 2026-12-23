@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "lenis/dist/lenis.css";
+
+/*
+  Design tokens, sampled from the two hero frames: a beach poruwa at sunset and the same
+  evening once the lamps are lit.
+  Dusk and veil are the mauve sky, plum is its shadow, marigold and flame are the light,
+  brass is for ornament, leaf means free or done, and kumkum marks a chosen or locked date.
+*/
+
+@theme inline {
+  --color-dusk: var(--dusk);
+  --color-veil: var(--veil);
+  --color-petal: var(--petal);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-plum: var(--plum);
+  --color-plum-deep: var(--plum-deep);
+  --color-marigold: var(--marigold);
+  --color-flame: var(--flame);
+  --color-brass: var(--brass);
+  --color-leaf: var(--leaf);
+  --color-kumkum: var(--kumkum);
+  --color-mauve: var(--mauve);
+
+  --font-display: var(--font-abhaya), "Noto Serif Sinhala", Georgia, serif;
+  --font-sans: var(--font-hind), "Noto Sans Tamil", "Noto Sans Sinhala", system-ui, sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+}
+
+:root {
+  --dusk: #f6f1f4;
+  --veil: #eae0e6;
+  --petal: #fffcfd;
+  --line: #dccfd7;
+  --ink: #2c1b27;
+  --ink-soft: #6a5562;
+  --plum: #43283a;
+  --plum-deep: #23141e;
+  --marigold: #e4932e;
+  --flame: #f8cd80;
+  --brass: #8f5a1c;
+  --leaf: #3f6142;
+  --kumkum: #a62a2a;
+  --mauve: #c9b3c2;
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5.5rem;
+  }
+  body {
+    background: var(--dusk);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--marigold);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--flame);
+    color: var(--ink);
+  }
+}
+
+/* The type scale (roughly a 1.25 ratio, with fluid display sizes). */
+@utility text-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.7rem, 1.5rem + 4.9vw, 5.9rem);
+  line-height: 0.96;
+  letter-spacing: -0.022em;
+}
+@utility text-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2rem, 1.4rem + 2.3vw, 3.4rem);
+  line-height: 1.03;
+  letter-spacing: -0.014em;
+}
+@utility text-heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.4rem, 1.25rem + 0.6vw, 1.75rem);
+  line-height: 1.15;
+}
+
+/* Text fields, selects and textareas share one look. */
+@utility field {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--petal);
+  padding: 0.55rem 0.8rem;
+  color: var(--ink);
+  font-size: 1rem;
+  transition: border-color 0.15s;
+  &:hover {
+    border-color: var(--mauve);
+  }
+  &:focus-visible {
+    border-color: var(--marigold);
+    outline: 2px solid color-mix(in srgb, var(--marigold) 35%, transparent);
+    outline-offset: 0;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--kumkum);
+  }
+  &::placeholder {
+    color: color-mix(in srgb, var(--ink-soft) 75%, transparent);
+  }
+}
+
+dialog::backdrop {
+  background: rgb(35 20 30 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "wedding-platform",
+  "private": true,
+  "description": "Sri Lankan wedding planning marketplace (launching in Matara)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently --kill-others --names api,web --prefix-colors magenta,yellow \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run dev --workspace @wedding/api",
+    "dev:web": "npm run dev --workspace @wedding/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
+    "make-admin": "npm run make-admin --workspace @wedding/api --"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}

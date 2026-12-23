@@ -1,0 +1,37 @@
+# Local Supabase stack (`npx supabase start`). Hosted projects are configured in the dashboard.
+# Run `npx supabase init --force` later if you want the CLI's full annotated template.
+project_id = "wedding-platform"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+enabled = true
+port = 54324
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+# Local only: skip email confirmation so tests can sign in immediately.
+enable_confirmations = false
