@@ -1,0 +1,14 @@
+[Unit]
+Description=Wedding platform: put the newest checked commit live
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=wedding
+Group=wedding
+ExecStart=/bin/bash /var/www/wedding-platform/repo/deploy/auto-deploy.sh
+TimeoutStartSec=20min
+# Builds give way to the sites on this server.
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,9 @@
+[Unit]
+Description=Wedding platform backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /var/www/wedding-platform/repo/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

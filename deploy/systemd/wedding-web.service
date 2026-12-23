@@ -1,0 +1,32 @@
+[Unit]
+Description=Wedding platform website (Next.js)
+After=network-online.target wedding-api.service
+Wants=network-online.target wedding-api.service
+
+[Service]
+User=wedding
+Group=wedding
+WorkingDirectory=/var/www/wedding-platform/current/web
+EnvironmentFile=/etc/wedding-platform/web.env
+ExecStart=/usr/bin/node apps/web/server.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+
+# It can only write to its own data folder.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/wedding-platform/next-cache
+
+[Install]
+WantedBy=multi-user.target

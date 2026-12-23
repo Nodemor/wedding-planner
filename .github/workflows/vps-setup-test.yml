@@ -1,0 +1,89 @@
+# Runs deploy/setup-vps.sh on fresh Ubuntu machines that already host another site, so a broken setup or
+# deploy script is caught here and not on the real server.
+name: VPS setup test
+
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/**", ".github/workflows/vps-setup-test.yml"]
+  pull_request:
+    paths: ["deploy/**", ".github/workflows/vps-setup-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: Setup on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
+    env:
+      BRANCH: ${{ github.head_ref || github.ref_name }}
+      SITE: wedding.example.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pretend another site already lives here
+        run: |
+          sudo rm -f /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+          sudo apt-get update -q && sudo apt-get install -y -q nginx
+          echo 'the other site' | sudo tee /var/www/html/index.html
+          printf 'server { listen 80 default_server; server_name _; root /var/www/html; }\n' | sudo tee /etc/nginx/sites-available/default
+          sudo systemctl restart nginx
+          curl -fsS http://127.0.0.1/ | grep -q 'the other site'
+
+      - name: Set up
+        run: sudo bash deploy/setup-vps.sh --domain "$SITE" --repo "https://github.com/${{ github.repository }}.git" --branch "$BRANCH"
+
+      - name: Check
+        run: |
+          set -x
+          fail() { echo "::error::$*"; exit 1; }
+          site() { curl -fsS -H "Host: $SITE" "http://127.0.0.1$1"; }
+          site / | grep -q 'From Nekath' || fail 'home page'
+          site /vendors >/dev/null || fail 'vendors page'
+          curl -sI -H "Host: $SITE" http://127.0.0.1/plan | grep -qi '^location: /signin' || fail 'sign-in redirect'
+          curl -fsS http://127.0.0.1/ | grep -q 'the other site' || fail 'the other site was changed'
+          for port in 4310 3310; do
+            sudo ss -ltnH "sport = :$port" | awk '{print $4}' | grep -vq '^127.0.0.1:' && fail "port $port is open to the outside"
+          done
+          sudo stat -c '%a %U' /etc/wedding-platform/api.env | grep -q '^600 root$' || fail 'settings file permissions'
+          [ "$(sudo -u postgres psql -tAc "select rolsuper from pg_roles where rolname = 'wedding'")" = f ] || fail 'database user has too many rights'
+
+      - name: Accounts, first admin, backup, repeat
+        run: |
+          set -x
+          fail() { echo "::error::$*"; exit 1; }
+          api=http://127.0.0.1:4310/api/v1
+          curl -fsS "$api/auth/signup" -H 'Content-Type: application/json' -d '{"email":"ci@example.test","password":"brass lantern","fullName":"Test Person"}' >/dev/null || fail 'sign up'
+          sudo bash /var/www/wedding-platform/repo/deploy/make-admin.sh ci@example.test
+          token=$(curl -fsS "$api/auth/login" -H 'Content-Type: application/json' -d '{"email":"ci@example.test","password":"brass lantern"}' | jq -r .data.accessToken)
+          curl -fsS "$api/admin/overview" -H "Authorization: Bearer $token" >/dev/null || fail 'admin'
+          sudo systemctl start wedding-backup
+          sudo ls /var/backups/wedding-platform | grep -q '^db-.*gz$' || fail 'backup'
+          systemctl is-enabled wedding-deploy.timer wedding-backup.timer || fail 'timers'
+          sudo -u wedding -H bash /var/www/wedding-platform/repo/deploy/deploy.sh | grep -q 'already live' || fail 'deploy again'
+          sudo bash deploy/setup-vps.sh --domain "$SITE" --branch "$BRANCH" >/dev/null || fail 'setup again'
+          curl -fsS "$api/auth/login" -H 'Content-Type: application/json' -d '{"email":"ci@example.test","password":"brass lantern"}' >/dev/null || fail 'account kept'
+
+      - name: A version that does not start is taken back
+        run: |
+          set -x
+          fail() { echo "::error::$*"; exit 1; }
+          cd /tmp
+          repo=/var/www/wedding-platform/repo
+          sudo -u wedding -H bash -c "cd $repo && sed -i '1i throw new Error(\"broken on purpose\");' apps/api/src/index.ts && git -c user.name=ci -c user.email=ci@example.test commit -qam broken"
+          bad=$(sudo -u wedding git -C $repo rev-parse HEAD)
+          if sudo -u wedding -H bash $repo/deploy/deploy.sh "$bad"; then fail 'a broken version went live'; fi
+          curl -fsS http://127.0.0.1:4310/api/health || fail 'the old version is not back'
+
+      - name: Logs
+        if: always()
+        run: |
+          sudo journalctl -u wedding-api -u wedding-web --no-pager -n 60 || true
+          sudo cat /var/lib/wedding-platform/deploy/deploy.log || true
