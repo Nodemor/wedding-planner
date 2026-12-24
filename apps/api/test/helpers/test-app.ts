@@ -3,12 +3,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@wedding/shared';
-import { vi } from 'vitest';
 import { createApp } from '../../src/app';
 import { localAuth } from '../../src/auth/service';
 import type { Database } from '../../src/db/client';
-import { repoFactory } from '../../src/repos';
-import type { Notifier } from '../../src/services/notifier';
+import { createServices, type ServiceOptions } from '../../src/services';
 import { createTestDb, OWNER } from './test-db';
 
 export const WEDDING_DAY = '2031-02-14';
@@ -18,7 +16,7 @@ export const POLICY = 'Full refund of the advance up to 30 days before the weddi
 let shared: Promise<Database> | undefined;
 
 /** The real app on a real database, with a small Matara cast of its own each time. */
-export async function buildTestApp() {
+export async function buildTestApp(options: Partial<ServiceOptions> = {}) {
   shared ??= createTestDb();
   const db = await shared;
   const auth = await localAuth(db);
@@ -66,35 +64,32 @@ export async function buildTestApp() {
   const weddingB = await addWedding(customerB, WEDDING_DAY);
   const weddingBLater = await addWedding(customerB, OTHER_DAY);
 
-  const notifier = {
-    vendorActionRequired: vi.fn<Notifier['vendorActionRequired']>(async () => {}),
-    bookingResponded: vi.fn<Notifier['bookingResponded']>(async () => {}),
-  };
-
-  const app = createApp({
-    repoFactory: repoFactory(db),
-    // In tests the bearer token is simply the user id. Real tokens are covered in auth.test.ts.
+  const base = { db, secret: 'a test secret that is long enough to use', siteUrl: 'https://wedding.example.org', appName: 'Test Weddings', ...options };
+  const services = createServices({
+    ...base,
+    // In tests the bearer token is simply the user id. Real tokens are covered in auth tests.
     auth: {
       ...auth,
       verify: async (token) => {
         if (!/^[0-9a-f-]{36}$/.test(token)) throw new Error('unknown token');
-        return { userId: token };
+        return { userId: token, email: `${token.slice(0, 8)}@example.test` };
       },
     },
-    notifier,
-    corsOrigins: [],
-    uploadsDir: mkdtempSync(path.join(tmpdir(), 'wedding-uploads-')),
-    exposeInternals: true,
   });
-  const realTokensApp = createApp({ repoFactory: repoFactory(db), auth, notifier, corsOrigins: [], uploadsDir: tmpdir() });
+  const dirs = { uploadsDir: mkdtempSync(path.join(tmpdir(), 'wedding-uploads-')), slipsDir: mkdtempSync(path.join(tmpdir(), 'wedding-slips-')) };
+  const app = createApp({ services, corsOrigins: [], ...dirs, allowTestPayments: true, exposeInternals: true });
+  const realTokensApp = createApp({ services: createServices({ ...base, auth }), corsOrigins: [], ...dirs });
 
   return {
-    app, realTokensApp, db, notifier, addVendor, addListing, addWedding, addUser,
+    app, realTokensApp, db, services, addVendor, addListing, addWedding, addUser,
     users: { customerA, customerB, vendorOwner, otherVendorOwner, agent, admin },
     vendor, pendingVendor, listing,
     weddings: { weddingA, weddingB, weddingBLater },
     bookingsFor: (listingId: string) =>
       db.as(OWNER, (tx) => tx.rows<{ id: string; status: string }>('select id, status from public.bookings where listing_id = $1::uuid order by created_at', [listingId])),
+    /** Titles of what someone was told, newest first. */
+    inbox: async (userId: string) =>
+      (await db.as(OWNER, (tx) => tx.rows<{ title: string }>('select title from public.notifications where user_id = $1::uuid order by created_at desc', [userId]))).map((n) => n.title),
     assign: (weddingId: string) =>
       db.as(OWNER, (tx) => tx.rows('update public.weddings set assigned_agent_id = $2::uuid where id = $1::uuid returning id', [weddingId, agent])),
   };

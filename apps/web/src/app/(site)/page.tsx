@@ -20,9 +20,11 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero>
+      <Hero />
+      <div className="relative isolate">
+        <Image src="/media/dusk.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[45%_50%]" />
         <DateDesk today={today} categories={open} />
-      </Hero>
+      </div>
 
       <section aria-labelledby="categories-title" className="mx-auto max-w-7xl px-5 pt-24 lg:px-8 lg:pt-32">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-8">
@@ -69,7 +71,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="vendors-title" className="grid lg:grid-cols-2">
         <div className="relative min-h-80">
-          <Image src="/media/demo/florals.webp" alt="White roses and orchids beside candlelight" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          <Image src="/media/photos/sea-arch.webp" alt="A decorator dressing a flower arch by the sea" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
         </div>
         <div className="px-5 py-20 lg:px-16 lg:py-28">
           <h2 id="vendors-title" className="text-title max-w-[16ch]">

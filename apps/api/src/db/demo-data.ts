@@ -14,11 +14,13 @@ export interface DemoVendor {
   managedPortfolio: boolean;
   advancePercent: number;
   cancellationPolicy: string;
-  cover?: string;
+  /** Photo names from apps/web/public/media/photos. */
+  cover: string;
   facts: Facts;
   listings: {
     /** Stable key used by the demo packages and bookings. */
     key: string;
+    photos: string[];
     title: string;
     summary: string;
     basePrice: number;
@@ -39,7 +41,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ venues and hotels
   {
     slug: 'palm-shore-banquets',
-    cover: '/media/demo/reception.webp',
+    cover: 'white-hall',
     businessName: 'Palm Shore Banquets',
     category: 'venue_hotel',
     area: 'Matara',
@@ -54,6 +56,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-palm-ocean',
+        photos: ['ballroom', 'white-hall'],
         title: 'Ocean Hall',
         summary: 'The largest hall, with a sea-facing terrace for the Poruwa ceremony.',
         basePrice: 4800,
@@ -65,6 +68,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-palm-garden',
+        photos: ['tree-lights', 'tent-aisle'],
         title: 'Garden Pavilion',
         summary: 'An open-sided pavilion on the lawn, cooled by the sea breeze.',
         basePrice: 4200,
@@ -73,6 +77,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-palm-terrace',
+        photos: ['rooftop', 'terrace-table'],
         title: 'Rooftop Terrace',
         summary: 'For small weddings and homecomings, with a view over the bay.',
         basePrice: 5200,
@@ -83,7 +88,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'coral-lantern-hotel',
-    cover: '/media/demo/beach.webp',
+    cover: 'sunset-hotel',
     businessName: 'Coral Lantern Hotel',
     category: 'venue_hotel',
     area: 'Weligama',
@@ -98,6 +103,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-coral-hall',
+        photos: ['tall-centrepiece', 'chandelier-room'],
         title: 'Bay Hall',
         summary: 'A ballroom with floor-to-ceiling windows onto the bay.',
         basePrice: 6500,
@@ -106,6 +112,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-coral-lawn',
+        photos: ['mirissa', 'sea-arch'],
         title: 'Beach Lawn',
         summary: 'An outdoor Poruwa ceremony on the lawn above the sand.',
         basePrice: 3800,
@@ -116,7 +123,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'kumbuk-grove-hall',
-    cover: '/media/demo/stage.webp',
+    cover: 'timber-hall',
     businessName: 'Kumbuk Grove Hall',
     category: 'venue_hotel',
     area: 'Akuressa',
@@ -131,6 +138,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-kumbuk-main',
+        photos: ['timber-hall', 'long-tables'],
         title: 'Grove Hall',
         summary: 'One large hall that can be split in two with a partition.',
         basePrice: 3400,
@@ -143,6 +151,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ photography and video
   {
     slug: 'frangipani-frames',
+    cover: 'photographer',
     businessName: 'Frangipani Frames',
     category: 'photography_video',
     area: 'Matara',
@@ -157,6 +166,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-ff-dilan',
+        photos: ['garden-guests', 'hands', 'family-lights'],
         title: 'Dilan, lead photographer',
         summary: 'Natural light and candid family moments.',
         basePrice: 165000,
@@ -168,6 +178,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-ff-tharushi',
+        photos: ['ceremony-crowd'],
         title: 'Tharushi, photographer',
         summary: 'Bright colour and detailed portraits of the couple.',
         basePrice: 120000,
@@ -176,6 +187,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-ff-video',
+        photos: ['film-monitor', 'cinema-camera'],
         title: 'Wedding film crew',
         summary: 'A videographer and assistant, with a 5-minute highlight film.',
         basePrice: 140000,
@@ -184,6 +196,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-ff-drone',
+        photos: ['bay-aerial', 'drone'],
         title: 'Drone shoot',
         summary: 'Aerial photos and video of the venue and the arrival.',
         basePrice: 45000,
@@ -194,6 +207,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'southern-light-studio',
+    cover: 'beach-couple',
     businessName: 'Southern Light Studio',
     category: 'photography_video',
     area: 'Weligama',
@@ -207,6 +221,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-sl-nadeesha',
+        photos: ['beach-dress', 'beach-walk'],
         title: 'Nadeesha, photographer',
         summary: 'Traditional poses and classic albums.',
         basePrice: 95000,
@@ -222,7 +237,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ planners and decor
   {
     slug: 'poruwa-and-petal',
-    cover: '/media/demo/florals.webp',
+    cover: 'arch-drape',
     businessName: 'Poruwa & Petal',
     category: 'planner_decor',
     area: 'Matara',
@@ -237,6 +252,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-pp-classic',
+        photos: ['indoor-arch', 'arch-drape'],
         title: 'Classic white Poruwa',
         summary: 'White and gold Poruwa with araliya and jasmine.',
         basePrice: 85000,
@@ -245,6 +261,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-pp-lotus',
+        photos: ['lotus-heap', 'white-lotus'],
         title: 'Lotus and brass hall set',
         summary: 'Full hall decor with lotus centrepieces and warm lighting.',
         basePrice: 175000,
@@ -255,7 +272,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'thambili-events',
-    cover: '/media/demo/poruwa.webp',
+    cover: 'beam-flowers',
     businessName: 'Thambili Events',
     category: 'planner_decor',
     area: 'Dikwella',
@@ -269,6 +286,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-te-beach',
+        photos: ['palm-arch', 'arch-corner'],
         title: 'Beach ceremony set',
         summary: 'Canopy, aisle and Poruwa on the sand.',
         basePrice: 150000,
@@ -281,6 +299,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ wedding cars
   {
     slug: 'southern-vintage-cars',
+    cover: 'morris-ribbons',
     businessName: 'Southern Vintage Cars',
     category: 'wedding_car',
     area: 'Matara',
@@ -293,8 +312,9 @@ export const DEMO_VENDORS: DemoVendor[] = [
     facts: { fleet: 3, chauffeur: 'Included, in uniform' },
     listings: [
       {
-        key: 'l-sv-austin',
-        title: '1962 Austin Cambridge',
+        key: 'l-sv-saloon',
+        photos: ['white-saloon'],
+        title: '1960s white saloon',
         summary: 'White, with cream leather seats.',
         basePrice: 35000,
         facts: { year: '1962', seats: 4, colour: 'White', decorations: ['Fresh flowers', 'Ribbons', 'Name board'] },
@@ -302,6 +322,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-sv-morris',
+        photos: ['morris-blue'],
         title: '1958 Morris Minor',
         summary: 'Pale blue, ideal for photos.',
         basePrice: 28000,
@@ -312,6 +333,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'bayline-wedding-rides',
+    cover: 'mercedes',
     businessName: 'Bayline Wedding Rides',
     category: 'wedding_car',
     area: 'Mirissa',
@@ -325,6 +347,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-br-benz',
+        photos: ['mercedes', 'mercedes-star'],
         title: 'Mercedes-Benz E-Class',
         summary: 'Black, with white flower decoration.',
         basePrice: 42000,
@@ -333,6 +356,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-br-coach',
+        photos: ['mini-coach'],
         title: 'Family mini-coach',
         summary: '26 seats with air conditioning.',
         basePrice: 30000,
@@ -345,6 +369,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ cakes and food
   {
     slug: 'kiri-kavili-house',
+    cover: 'cake-roses',
     businessName: 'Kiri Kavili House',
     category: 'cake_food',
     area: 'Matara',
@@ -359,6 +384,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-kk-cake',
+        photos: ['cake-berries', 'cake-white'],
         title: 'Tiered wedding cake',
         summary: 'Butter or ribbon cake with fondant or buttercream finish.',
         basePrice: 9500,
@@ -367,6 +393,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-kk-kavili',
+        photos: ['kokis'],
         title: 'Kavili trays',
         summary: 'Kokis, kavum, aluwa and mung kavum on brass trays.',
         basePrice: 6500,
@@ -378,6 +405,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'seashell-caterers',
+    cover: 'chafing',
     businessName: 'Seashell Caterers',
     category: 'cake_food',
     area: 'Weligama',
@@ -391,6 +419,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-sc-buffet',
+        photos: ['rice-curry', 'rice-plate'],
         title: 'Rice and curry buffet',
         summary: 'Twelve dishes, dessert and drinks.',
         basePrice: 2400,
@@ -404,6 +433,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ astrologers
   {
     slug: 'lotus-moon-astrology',
+    cover: 'pink-lotus',
     businessName: 'Lotus Moon Astrology',
     category: 'astrologer',
     area: 'Dikwella',
@@ -418,6 +448,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-lm-nekath',
+        photos: ['palm-leaf', 'zodiac'],
         title: 'Wedding Nekath',
         summary: 'Auspicious times for the Poruwa, departure and homecoming.',
         basePrice: 7500,
@@ -426,6 +457,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-lm-match',
+        photos: ['zodiac-page'],
         title: 'Horoscope matching',
         summary: 'Porondam reading for both horoscopes.',
         basePrice: 5000,
@@ -436,6 +468,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'sakwala-astrology',
+    cover: 'astro-clock',
     businessName: 'Sakwala Astrology',
     category: 'astrologer',
     area: 'Hakmana',
@@ -449,6 +482,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-sk-nekath',
+        photos: ['star-map'],
         title: 'Nekath by phone',
         summary: 'All wedding Nekath times in one call.',
         basePrice: 6000,
@@ -461,6 +495,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   // ------------------------------------------------------------------ dancers and music
   {
     slug: 'ruhunu-kandyan-dancers',
+    cover: 'drummers',
     businessName: 'Ruhunu Kandyan Dancers',
     category: 'dance_music',
     area: 'Matara',
@@ -475,6 +510,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-rk-ves',
+        photos: ['dancer-leap', 'night-dancer', 'drum'],
         title: 'Ves dancers and drummers',
         summary: 'Welcome dance and Poruwa procession.',
         basePrice: 55000,
@@ -483,6 +519,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-rk-gatha',
+        photos: ['jasmine-tray'],
         title: 'Jayamangala Gatha singers',
         summary: 'Four girls in white, singing during the Poruwa ceremony.',
         basePrice: 18000,
@@ -493,6 +530,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
   },
   {
     slug: 'bay-beats',
+    cover: 'dj-hands',
     businessName: 'Bay Beats',
     category: 'dance_music',
     area: 'Weligama',
@@ -506,6 +544,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
     listings: [
       {
         key: 'l-bb-band',
+        photos: ['band-drums', 'band-garden'],
         title: 'Five-piece band',
         summary: 'Baila, Sinhala classics and English hits.',
         basePrice: 95000,
@@ -514,6 +553,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-bb-dj',
+        photos: ['dj-laptop'],
         title: 'DJ',
         summary: 'A DJ with sound and dance-floor lights.',
         basePrice: 45000,
@@ -522,6 +562,7 @@ export const DEMO_VENDORS: DemoVendor[] = [
       },
       {
         key: 'l-bb-sound',
+        photos: ['speakers'],
         title: 'Sound system',
         summary: 'Speakers, mixer and microphones with an operator, for your own band or speeches.',
         basePrice: 30000,

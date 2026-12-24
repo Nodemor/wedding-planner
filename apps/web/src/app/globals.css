@@ -140,6 +140,31 @@
   }
 }
 
+/* A butterfly at rest: wings half open. It flutters when it is thinking or being pointed at. */
+.resting-butterfly {
+  & [data-wing="right"] {
+    transform: rotateY(24deg);
+    animation: wing-right 0.34s ease-in-out infinite alternate paused;
+  }
+  & [data-wing="left"] {
+    transform: rotateY(156deg);
+    animation: wing-left 0.34s ease-in-out infinite alternate paused;
+  }
+  &[data-flapping] [data-wing],
+  .group:hover & [data-wing],
+  .group:focus-visible & [data-wing] {
+    animation-play-state: running;
+  }
+}
+@keyframes wing-right {
+  from { transform: rotateY(24deg); }
+  to { transform: rotateY(76deg); }
+}
+@keyframes wing-left {
+  from { transform: rotateY(156deg); }
+  to { transform: rotateY(104deg); }
+}
+
 dialog::backdrop {
   background: rgb(35 20 30 / 0.55);
 }

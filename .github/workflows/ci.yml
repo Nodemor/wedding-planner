@@ -32,6 +32,30 @@ jobs:
       - name: Security audit (production packages)
         run: npm audit --omit=dev --audit-level=high
 
+  postgres:
+    name: Database tests   # the same API tests on a real server, where requests really run side by side
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # One file at a time: they share the database.
+      - run: npx vitest run --no-file-parallelism
+        working-directory: apps/api
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
+
   browser:
     name: Browser tests   # auto-deploy.sh waits for this name
     runs-on: ubuntu-24.04

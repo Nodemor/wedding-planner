@@ -20,6 +20,7 @@ export default async function AdminPage() {
     { n: o.bookingsNeedBackup, label: 'Bookings that need a backup', note: 'The vendor declined or did not answer', href: '/admin/bookings?status=backup' },
     { n: o.customRequestsOpen, label: 'Custom requests to arrange', note: 'Couples want someone who is not on the site', href: '/admin/weddings?show=requests' },
     { n: o.vendorsPending, label: 'Vendors to verify', note: 'Couples cannot see them until you do', href: '/admin/vendors?status=pending' },
+    { n: o.paymentsToCheck, label: 'Payments to check', note: 'Bank transfers, and money that did not match a booking', href: '/admin/payments?show=check' },
     { n: o.bookingsAdvanceDue, label: 'Advances to collect', note: 'The date is locked but not confirmed', href: '/admin/bookings?status=accepted' },
     { n: o.bookingsAwaitingVendor, label: 'Requests with vendors', note: 'Answered within 24 hours or they expire', href: '/admin/bookings?status=pending_vendor' },
   ];

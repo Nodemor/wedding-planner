@@ -3,7 +3,7 @@
 import { motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  BookOpenCheck, Building2, CalendarDays, CalendarHeart, ClipboardList, Gauge, HeartHandshake, Inbox, ListChecks, MessageCircle, Package, Settings2, ShieldCheck, Star, Users, Wallet,
+  BookOpenCheck, Building2, CalendarDays, CalendarHeart, ClipboardList, Gauge, HeartHandshake, Inbox, ListChecks, MessageCircle, Package, Plug, ScrollText, Settings2, ShieldCheck, Star, Users, Wallet,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 
 const ICONS = {
   bookings: BookOpenCheck, business: Building2, calendar: CalendarDays, day: CalendarHeart, edits: ClipboardList, overview: Gauge, weddings: HeartHandshake, inbox: Inbox,
-  checklist: ListChecks, messages: MessageCircle, packages: Package, settings: Settings2, vendors: ShieldCheck, reviews: Star, people: Users, payments: Wallet,
+  checklist: ListChecks, messages: MessageCircle, packages: Package, settings: Settings2, vendors: ShieldCheck, reviews: Star, people: Users, payments: Wallet, connections: Plug, activity: ScrollText,
 } satisfies Record<string, LucideIcon>;
 
 export interface NavItem {

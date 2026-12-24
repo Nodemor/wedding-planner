@@ -1,17 +1,28 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
-import { VENDOR_CATEGORY_LABELS, type CategoryInfo } from '@wedding/shared';
+import { VENDOR_CATEGORY_LABELS, type CategoryInfo, type VendorCategory } from '@wedding/shared';
 import { CategoryArt } from '@/components/art/category-art';
 import { gsap, MOTION_OK, useGSAP } from '@/lib/gsap';
 import { plural } from '@/lib/format';
 import { CATEGORY_TEMPLATES } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 
+const PHOTOS: Partial<Record<VendorCategory, string>> = {
+  venue_hotel: 'sunset-hotel',
+  photography_video: 'photographer',
+  planner_decor: 'arch-drape',
+  wedding_car: 'morris-ribbons',
+  cake_food: 'cake-berries',
+  astrologer: 'pink-lotus',
+  dance_music: 'drummers',
+};
+
 /**
  * One panel per category; the one under the pointer or focus opens up.
- * Adapted from ReactBits AccordionGallery (https://reactbits.dev), with our own artwork,
+ * Adapted from ReactBits AccordionGallery (https://reactbits.dev), with photos or our own artwork,
  * real links on first tap, and a plain stacked list on phones.
  */
 export function CategoryGallery({ categories }: { categories: CategoryInfo[] }) {
@@ -45,13 +56,17 @@ export function CategoryGallery({ categories }: { categories: CategoryInfo[] }) 
               className="group relative flex h-24 items-stretch overflow-hidden rounded-lg bg-plum text-petal md:block md:h-full"
             >
               <span className="relative w-28 shrink-0 max-md:overflow-hidden md:absolute md:inset-0 md:w-auto">
-                <span data-art className="absolute inset-0 md:-top-[14%] md:bottom-[2%] md:left-1/2 md:w-[30rem] md:-translate-x-1/2">
-                  <CategoryArt category={c.category} className="overflow-visible" />
+                <span data-art className="absolute inset-0 md:-top-[8%] md:-bottom-[8%] md:left-1/2 md:w-[42rem] md:-translate-x-1/2">
+                  {PHOTOS[c.category] ? (
+                    <Image src={`/media/photos/${PHOTOS[c.category]}.webp`} alt="" fill sizes="(min-width: 768px) 640px, 112px" className="object-cover" />
+                  ) : (
+                    <CategoryArt category={c.category} className="overflow-visible" />
+                  )}
                 </span>
               </span>
               <span
                 aria-hidden="true"
-                className={cn('absolute inset-0 hidden bg-linear-to-t from-plum-deep from-10% via-plum-deep/55 via-45% to-transparent to-80% transition-opacity duration-500 md:block', open ? 'opacity-90' : 'opacity-100')}
+                className={cn('absolute inset-0 hidden bg-linear-to-t from-plum-deep from-10% via-plum-deep/55 via-45% to-transparent to-80% transition-opacity duration-500 md:block', open ? 'opacity-85' : 'opacity-100')}
               />
               <span className="relative flex min-w-0 flex-1 flex-col justify-center px-4 md:absolute md:inset-x-0 md:bottom-0 md:block md:w-[25rem] md:max-w-[100cqw] md:p-6">
                 <span

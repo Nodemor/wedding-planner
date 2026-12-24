@@ -62,6 +62,7 @@ jobs:
           api=http://127.0.0.1:4310/api/v1
           curl -fsS "$api/auth/signup" -H 'Content-Type: application/json' -d '{"email":"ci@example.test","password":"brass lantern","fullName":"Test Person"}' >/dev/null || fail 'sign up'
           sudo bash /var/www/wedding-platform/repo/deploy/make-admin.sh ci@example.test
+          sudo bash /var/www/wedding-platform/repo/deploy/reset-two-step.sh ci@example.test || fail 'two-step reset'
           token=$(curl -fsS "$api/auth/login" -H 'Content-Type: application/json' -d '{"email":"ci@example.test","password":"brass lantern"}' | jq -r .data.accessToken)
           curl -fsS "$api/admin/overview" -H "Authorization: Bearer $token" >/dev/null || fail 'admin'
           sudo systemctl start wedding-backup

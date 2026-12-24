@@ -27,6 +27,9 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/wedding}
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      SETTINGS_KEY: ${SETTINGS_KEY:-}
+      SITE_URL: ${SITE_URL:?set SITE_URL in .env}
+      APP_NAME: ${APP_NAME:-Wedding Platform}
       SUPABASE_URL: ${SUPABASE_URL:-}
       SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
       SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}

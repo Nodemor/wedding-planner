@@ -13,19 +13,24 @@
     "make-admin": "tsx src/index.ts make-admin"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@electric-sql/pglite": "^0.6.4",
     "@wedding/shared": "*",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
     "jose": "^6.1.0",
+    "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.15.5",
+    "@types/qrcode": "^1.5.6",
     "@types/supertest": "^6.0.3",
     "supertest": "^7.1.4",
     "tsup": "^8.5.0",

@@ -2,6 +2,7 @@ import type {
   AdminOverview,
   AdminReview,
   AdminUser,
+  AuditEntry,
   AvailabilityRow,
   Booking,
   CalendarDay,
@@ -16,6 +17,7 @@ import type {
   Notification,
   Page,
   Payment,
+  PaymentOrder,
   PortfolioEdit,
   Profile,
   PublicReview,
@@ -75,7 +77,9 @@ const BOOKING_SELECT = `
     w.title as wedding_title,
     coalesce((select sum(case p.kind when 'refund' then -p.amount else p.amount end) from public.payments p
               where p.booking_id = b.id and p.status = 'succeeded' and p.kind <> 'commission'), 0) as paid_amount,
-    (select r.rating from public.reviews r where r.booking_id = b.id) as review_rating
+    (select r.rating from public.reviews r where r.booking_id = b.id) as review_rating,
+    (select json_build_object('id', o.id, 'amount', o.amount, 'reference', o.reference, 'slip', o.slip, 'created_at', o.created_at)
+     from public.payment_orders o where o.booking_id = b.id and o.provider = 'bank_transfer' and o.status = 'pending') as open_transfer
   from public.bookings b
   left join public.listings l on l.id = b.listing_id
   left join public.gigs g on g.id = b.gig_id
@@ -89,6 +93,15 @@ const PAYMENT_SELECT = `
   join public.bookings b on b.id = p.booking_id
   left join public.vendors v on v.id = b.vendor_id
   left join public.listings l on l.id = b.listing_id`;
+
+const ORDER_SELECT = `
+  select o.id, o.booking_id, o.provider, o.kind, o.amount, o.currency, o.status, o.provider_payment_id, o.method, o.reference, o.slip, o.note, o.created_at,
+    v.business_name as vendor_name, l.title as listing_title, c.full_name as customer_name
+  from public.payment_orders o
+  join public.bookings b on b.id = o.booking_id
+  left join public.vendors v on v.id = b.vendor_id
+  left join public.listings l on l.id = b.listing_id
+  left join public.profiles c on c.id = o.customer_id`;
 
 const PACKAGE_SELECT = `
   select p.id, p.slug, p.title, p.description, p.area, p.price, p.is_published,
@@ -165,14 +178,27 @@ export function createRepos(db: Database, caller: Caller) {
     one<WeddingPackage>(`${PACKAGE_SELECT} where p.${column}::text = $1`, [value]);
 
   return {
+    // ------------------------------------------------------------ online payments and transfers
+    payments: {
+      order: (id: string) => one<PaymentOrder>(`${ORDER_SELECT} where o.id = $1::uuid`, [id]),
+      start: async (bookingId: string, provider: PaymentOrder['provider'], reference: string | null = null, slip: string | null = null) =>
+        (await one<{ id: string }>('select id from public.start_payment_order($1::uuid, $2::public.payment_provider, $3, $4)', [bookingId, provider, reference, slip]))!,
+      reviewTransfer: (id: string, received: boolean, reason: string | null) =>
+        one<{ id: string }>('select id from public.review_transfer($1::uuid, $2::boolean, $3)', [id, received, reason]),
+      /** Transfers to check, and payments that did not match their booking. */
+      toCheck: () =>
+        many<PaymentOrder>(`${ORDER_SELECT} where o.status = 'review' or (o.provider = 'bank_transfer' and o.status = 'pending') order by o.created_at limit 200`),
+      closeReview: (id: string, note: string) => one<{ id: string }>('select id from public.close_payment_review($1::uuid, $2)', [id, note]),
+    },
+
     // ------------------------------------------------------------ profiles and accounts
     profiles: {
       getRole: async (userId: string): Promise<UserRole | null> =>
         (await one<{ role: UserRole }>('select role from public.profiles where id = $1::uuid', [userId]))?.role ?? null,
       get: (userId: string) =>
-        one<Profile>('select id, role, full_name, phone, area from public.profiles where id = $1::uuid', [userId]),
+        one<Profile>('select id, role, full_name, phone, area, notify_email, notify_whatsapp from public.profiles where id = $1::uuid', [userId]),
       update: (userId: string, patch: Body<'UpdateProfileBody'>) =>
-        update<Profile>('profiles', userId, patch, 'id, role, full_name, phone, area'),
+        update<Profile>('profiles', userId, patch, 'id, role, full_name, phone, area, notify_email, notify_whatsapp'),
       setRole: (userId: string, role: UserRole) =>
         update<Profile>('profiles', userId, { role }, 'id, role, full_name, phone, area'),
       agents: () => many<Profile>(`select id, role, full_name, phone, area from public.profiles where role = 'agent' order by full_name`),
@@ -445,8 +471,6 @@ export function createRepos(db: Database, caller: Caller) {
         ]),
       cancel: (id: string, reason?: string) => bookingCall('select id from public.cancel_booking($1::uuid, $2::text)', [id, reason ?? null]),
       complete: (id: string) => bookingCall('select id from public.complete_booking($1::uuid)', [id]),
-      awaitingVendor: (weddingId: string) =>
-        many<Booking>(`${BOOKING_SELECT} where b.wedding_id = $1::uuid and b.status = 'pending_vendor'`, [weddingId]),
       payments: (id: string) => many<Payment>(`${PAYMENT_SELECT} where p.booking_id = $1::uuid order by p.created_at`, [id]),
       recordPayment: (id: string, input: Body<'RecordPaymentBody'>) =>
         one<Payment>(
@@ -512,6 +536,7 @@ export function createRepos(db: Database, caller: Caller) {
                and not exists (select 1 from public.bookings n where n.replaces_booking_id = b.id))::int as bookings_need_backup,
             (select count(*) from public.bookings where status = 'accepted')::int as bookings_advance_due,
             (select count(*) from public.custom_requests where status = 'open')::int as custom_requests_open,
+            (select count(*) from public.payment_orders where status = 'review' or (provider = 'bank_transfer' and status = 'pending'))::int as payments_to_check,
             (select coalesce(sum(amount), 0) from public.payments where kind = 'commission' and status = 'pending') as commission_pending,
             (select coalesce(sum(amount), 0) from public.payments where kind = 'commission' and status = 'succeeded') as commission_collected,
             (select coalesce(sum(price), 0) from public.bookings where status in ('confirmed', 'completed')) as confirmed_value,
@@ -528,6 +553,9 @@ export function createRepos(db: Database, caller: Caller) {
       settleCommission: (id: string) =>
         one<Payment>(`select ${cols(PAYMENT)} from public.settle_commission($1::uuid)`, [id]),
       removeReview: (id: string) => remove('reviews', id),
+      activity: () =>
+        many<AuditEntry>(`select a.id, a.at, a.action, a.detail, a.ip, p.full_name as actor_name
+          from public.audit_log a left join public.profiles p on p.id = a.actor_id order by a.at desc limit 200`),
     },
   };
 }
@@ -545,6 +573,7 @@ export const repoFactory =
 export interface SystemRepo {
   expireStaleBookings(): Promise<number>;
   expireFeaturedVendors(): Promise<number>;
+  purgeOldRecords(): Promise<number>;
 }
 export function createSystemRepo(db: Database): SystemRepo {
   const call = async (fn: string) =>
@@ -552,5 +581,6 @@ export function createSystemRepo(db: Database): SystemRepo {
   return {
     expireStaleBookings: () => call('expire_stale_bookings'),
     expireFeaturedVendors: () => call('expire_featured_vendors'),
+    purgeOldRecords: () => call('purge_old_records'),
   };
 }

@@ -1,16 +1,17 @@
 import 'server-only';
 import { cache } from 'react';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { Profile, UserRole } from '@wedding/shared';
+import type { Profile, SiteMeta, UserRole } from '@wedding/shared';
 import { WORKSPACE } from '@/lib/site';
 import { API_URL, ApiError, readSession, SESSION_COOKIE } from './session';
+import { visitorHeaders } from './visitor';
 
 /** Reads from the Express API as the signed-in person (or anonymously). Server components only. */
 export async function api<T>(path: string): Promise<T> {
   const session = readSession((await cookies()).get(SESSION_COOKIE)?.value);
   const res = await fetch(`${API_URL}${path}`, {
-    headers: session ? { Authorization: `Bearer ${session.accessToken}` } : {},
+    headers: { ...visitorHeaders(await headers()), ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}) },
     cache: 'no-store',
   });
   const json = (await res.json().catch(() => null)) as { data?: T; error?: { code: string; message: string } } | null;
@@ -40,6 +41,9 @@ export const getMe = cache(async (): Promise<Me | null> => {
     throw err;
   }
 });
+
+/** How the site is set up: demo data, contact details, what the chat and password reset can do. */
+export const getSiteMeta = cache(() => api<SiteMeta>('/catalog/meta'));
 
 /** Sends people who should not be here to sign in, or to their own workspace. */
 export async function requireRole(...roles: UserRole[]): Promise<Me> {

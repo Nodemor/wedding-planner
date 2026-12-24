@@ -41,15 +41,32 @@ test('an admin verifies a vendor and the public can see it', async ({ browser, p
   await expect(page.getByRole('link', { name: /Mirissa/ }).first()).toBeVisible();
 });
 
+test('a saved key is never shown again, and can be removed', async ({ browser }) => {
+  const admin = await signedIn(browser, 'admin@wedding.test');
+  await admin.goto('/admin/connections');
+  const email = admin.getByRole('region', { name: 'Email (SMTP)' });
+  await expect(email.getByText('Not set up')).toBeVisible();
+  await email.getByLabel('Server').fill('127.0.0.1');
+  await email.getByLabel(/^Password/).fill('never-shown-again');
+  await email.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(email.getByText(/^Saved/)).toBeVisible();
+  expect(await admin.content()).not.toContain('never-shown-again');
+  await email.getByRole('button', { name: 'Remove the key' }).click();
+  await expect(email.getByText(/^Saved/)).toBeHidden();
+  await admin.goto('/admin/activity');
+  await expect(admin.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
 test('couples, vendors and agents cannot open admin pages', async ({ browser }) => {
   for (const [email, path] of [
     ['couple2@wedding.test', '/admin'],
     ['vendor@wedding.test', '/admin/payments'],
     ['agent@wedding.test', '/admin/people'],
+    ['agent@wedding.test', '/admin/connections'],
   ] as const) {
     const page = await signedIn(browser, email);
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: /^(Overview|Payments|People)$/ })).toBeHidden();
+    await expect(page.getByRole('heading', { name: /^(Overview|Payments|People|Connections)$/ })).toBeHidden();
     await page.context().close();
   }
 });

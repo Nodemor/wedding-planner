@@ -26,9 +26,9 @@ To start again with fresh demo data, stop the app and delete `apps/api/.data`.
 
 ## What is in it
 
-**Public site**: the home page with the scroll film, a date desk that reads the vendors' real calendars, vendor search by date, category, area and price, vendor pages with a calendar per hall, car or photographer, and packages that request every vendor at once.
+**Public site**: the home page with butterflies that follow the pointer, a date desk that reads the vendors' real calendars, vendor search by date, category, area and price, vendor pages with a calendar per hall, car or photographer, and packages that request every vendor at once. Samanali, the chat assistant, answers questions and looks up who is free.
 
-**Couple's plan**: booking requests, an oil lamp with one flame per kind of vendor that lights as each is confirmed, a checklist, a timeline for the day, messages with the agent and each vendor, and custom requests.
+**Couple's plan**: booking requests, an oil lamp with one flame per kind of vendor that lights as each is confirmed, a checklist, a timeline for the day, messages with the agent and each vendor, custom requests, and paying by card or bank transfer.
 
 **Vendor studio**: accept or decline requests, block dates, edit listings, photos and prices, and approve changes suggested by the team.
 
@@ -38,10 +38,12 @@ To start again with fresh demo data, stop the app and delete `apps/api/.data`.
 | --- | --- |
 | Overview | what needs attention now, money, weddings by month |
 | Weddings | assign or claim, swap in backups, arrange custom requests, talk to the couple |
-| Bookings, Payments | record advances, balances and refunds, collect commission |
+| Bookings, Payments | record advances, balances and refunds, check bank slips, collect commission |
 | Vendors | verify, send back, pause, set commission, feature, manage portfolios |
 | Packages, Categories, Reviews | build packages, open or close categories, remove reviews |
 | People | change roles |
+| Connections | keys for PayHere, email, WhatsApp and the assistant, bank and contact details |
+| Activity | who did what, and which messages were sent |
 
 Agents see weddings, bookings and vendors. The rest is for admins.
 
@@ -81,6 +83,37 @@ requested ──(agent takes the wedding)──► pending_vendor ──► acce
 - **Custom requests.** Only the agent or an admin can say who was arranged and for how much. These are not bookings: no calendar, no commission.
 - **Portfolio edits.** Vendors' own edits go live at once. Edits suggested by the team wait for the vendor.
 
+## Connect payments, email, WhatsApp and the assistant
+
+Everything works before any key is added: couples can be told how to pay by their agent, news appears inside the site, and the assistant uses its built-in answers. Add a key under **Admin → Connections** and that part switches on at once, with no restart. Each card has a test button where a test is possible.
+
+| Connection | What to enter | Where it comes from |
+| --- | --- | --- |
+| PayHere | merchant ID, merchant secret, sandbox on or off | PayHere → Integrations. Add the site's domain there first. The site must be public on https, because PayHere confirms each payment by calling `/hooks/payhere` |
+| Bank transfer | bank, branch, account name, account number | your own account. Couples upload the slip, and an agent or admin confirms it |
+| Email | SMTP host, port, user, password, sender | your mail provider. This also turns on "Forgot password" |
+| WhatsApp | phone number ID, access token, template name, language | Meta → WhatsApp Business Platform. Use a permanent system user token |
+| Assistant | Claude API key, model, answers per day | Claude Console |
+| Contact | WhatsApp number, email | shown in the footer and by the assistant |
+
+WhatsApp only allows a business to write first with an approved template. Register one in the "Utility" category with this body:
+
+```
+Hello {{1}}, there is news about your wedding booking: {{2}}. See it here: {{3}} Thank you.
+```
+
+Keys are encrypted before they are stored and are never shown again. They can also be set as environment variables, with the names in `packages/shared/src/integrations.ts`.
+
+In development there is also a **test payment** page that plays the part of the bank. It does not exist in production.
+
+## Security
+
+- Sign-in has rate limits, and accounts can turn on a second step with an authenticator app, with recovery codes. Turn it on for every admin account. If an admin loses both, run `sudo bash /var/www/wedding-platform/repo/deploy/reset-two-step.sh someone@example.com` on the server.
+- Access tokens last 15 minutes. Changing the password or choosing "Sign out everywhere" ends the other sessions.
+- Payment notices are accepted only with a valid signature, and once. An amount that does not match goes to an admin instead of confirming the booking.
+- Pages are sent with a content security policy that allows only the site's own scripts.
+- Money, role and settings changes are written to the activity log.
+
 ## Roles
 
 | Role | Can |
@@ -98,15 +131,18 @@ Base path `/api/v1`, with `Authorization: Bearer <access token>`. Errors look li
 
 | Path | |
 | --- | --- |
-| `/auth/signup`, `/auth/login`, `/auth/refresh` | accounts |
-| `/me`, `/me/password`, `/me/notifications` | the signed-in person |
+| `/auth/{signup,login,login/code,refresh,forgot,reset,password,sign-out-everywhere}` | accounts |
+| `/me`, `/me/two-step`, `/me/notifications` | the signed-in person |
 | `/catalog/categories`, `/catalog/vendors`, `/catalog/vendors/:slug` | public search, no contact details |
 | `/vendors`, `/vendors/:id/listings`, `/vendors/:id/edits`, `/portfolio-edits` | vendor profiles |
 | `/listings/:id`, `/listings/:id/media`, `/listings/:id/gigs`, `/listings/:id/availability` | what they offer and when |
 | `/weddings`, `/weddings/:id/{tasks,timeline,messages,custom-requests,package,assign-agent}` | plans |
 | `/bookings`, `/bookings/:id/{respond,swap,cancel,complete,payments,review}` | bookings |
+| `/payments/{options,checkout,orders/:id,transfers}` | paying online and by bank transfer |
+| `/hooks/payhere` | payment notices from PayHere |
+| `/chat` | the assistant, streamed one JSON object per line |
 | `/packages`, `/uploads` | packages and photos |
-| `/admin/*` | overview, users, payments, categories, reviews |
+| `/admin/*` | overview, users, payments, categories, reviews, connections, activity |
 
 ## Tests
 
@@ -168,7 +204,8 @@ After changing files in `deploy/systemd`, run `setup-vps.sh` again. The nginx si
 
 ## Not built yet
 
-- **Online payments.** Agents record cash and bank transfers by hand. `record_payment()` is ready for a gateway webhook.
-- **SMS, WhatsApp and email.** Notifications appear inside the site only, see `apps/api/src/services/notifier.ts`. Without email there is also no "forgot password".
+- **Vendors' own photos.** The demo uses photos from Unsplash, credited on `/credits`. They do not show the vendors' real work.
+- **Refunds through PayHere.** Refund in the PayHere portal, then record it on the booking.
+- **SMS.** News goes by email and WhatsApp.
 - **Areas beyond Matara district.** The list is in `packages/shared/src/domain.ts`.
 - **Bridal wear, invitations and other services** exist as categories but are closed. An admin opens them under Categories.

@@ -47,6 +47,11 @@ const FRIENDLY: Record<string, string> = {
   reviews_require_completed_booking: 'You can review a vendor once the booking is completed.',
   only_the_agent_can_arrange: 'Your agent fills this part in.',
   arranged_needs_a_name: 'Say who you arranged.',
+  transfer_being_checked: 'Your agent is still checking your last transfer.',
+  transfer_already_checked: 'Someone has already dealt with this one.',
+  nothing_to_pay: 'There is nothing left to pay on this booking.',
+  already_paid: 'This amount is already recorded on the booking. Mark the transfer as not received if it is the same money.',
+  order_not_found: 'Payment not found.',
   commission_not_pending: 'This commission has already been settled.',
 };
 

@@ -2,12 +2,12 @@
 
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { USER_ROLES, type AdminReview, type AdminUser, type CategoryInfo, type Payment, type UserRole } from '@wedding/shared';
+import { USER_ROLES, type AdminReview, type AdminUser, type CategoryInfo, type Payment, type PaymentOrder, type UserRole } from '@wedding/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Select } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
 import { HoldButton } from '@/components/ui/hold-button';
-import { call, useAction } from '@/lib/client';
+import { call, formText, useAction } from '@/lib/client';
 import { cn } from '@/lib/utils';
 
 export function SettleCommission({ payment }: { payment: Payment }) {
@@ -16,6 +16,32 @@ export function SettleCommission({ payment }: { payment: Payment }) {
     <Button size="sm" variant="outline" disabled={pending} onClick={() => run(() => call('POST', `/admin/payments/${payment.id}/settle`), { done: 'Commission marked as collected' })}>
       {pending ? 'Saving' : 'Mark collected'}
     </Button>
+  );
+}
+
+/** Money arrived but did not fit the booking. An admin refunds or records it, then closes it here. */
+export function ClosePaymentReview({ order }: { order: PaymentOrder }) {
+  const { run, pending } = useAction();
+  return (
+    <Dialog title="Close this payment" trigger={(open) => <Button size="sm" variant="outline" onClick={open}>Close</Button>}>
+      {(close) => (
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => call('POST', `/admin/orders/${order.id}/close`, { note: formText(e.currentTarget).note }), { done: 'Payment closed', onDone: close });
+          }}
+        >
+          <p>{order.note} Refund it in the PayHere dashboard, or record it on the booking, before you close it here. Closing does not move any money.</p>
+          <Field label="What did you do?">
+            <Input name="note" required minLength={2} maxLength={200} placeholder="Refunded in PayHere" />
+          </Field>
+          <Button type="submit" disabled={pending}>
+            {pending ? 'Closing' : 'Close it'}
+          </Button>
+        </form>
+      )}
+    </Dialog>
   );
 }
 

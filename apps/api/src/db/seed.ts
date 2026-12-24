@@ -13,6 +13,7 @@ const KIND: Partial<Record<VendorCategory, string>> = {
   cake_food: 'menu', astrologer: 'reading', dance_music: 'group',
 };
 
+const photo = (name: string) => `/media/photos/${name}.webp`;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000);
 /** The first Saturday at least `n` days away. */
@@ -73,7 +74,7 @@ export async function seedDemo(db: Database): Promise<boolean> {
            advance_percent, cancellation_policy, verification_status, verified_by, verified_at, featured_until, portfolio_managed)
          values ($1::uuid, $2, $3, $4::public.vendor_category, $5, $6, $7, $8::jsonb, $9, $10::numeric, $11, 'verified', $12::uuid, now(),
            case when $13::boolean then now() + interval '90 days' end, $14::boolean) returning id`,
-        [ownerId, v.businessName, v.slug, v.category, v.area, v.tagline, v.description, JSON.stringify(v.facts), v.cover ?? null,
+        [ownerId, v.businessName, v.slug, v.category, v.area, v.tagline, v.description, JSON.stringify(v.facts), photo(v.cover),
           v.advancePercent, v.cancellationPolicy, admin, v.featured, v.managedPortfolio],
       );
       for (const l of v.listings) {
@@ -84,6 +85,11 @@ export async function seedDemo(db: Database): Promise<boolean> {
            values ($1::uuid, $2, $3, $4, $5::int, $6::numeric, $7::public.pricing_model, $8, $9::jsonb) returning id`,
           [vendor!.id, l.title, KIND[v.category] ?? 'service', l.summary, typeof capacity === 'number' ? capacity : null, l.basePrice,
             pricing, l.priceUnit ?? null, JSON.stringify(facts)],
+        );
+        await tx.rows(
+          `insert into public.listing_media (listing_id, url, sort_order)
+           select $1::uuid, x.url, x.n - 1 from jsonb_array_elements_text($2::jsonb) with ordinality x (url, n) returning id`,
+          [listing!.id, JSON.stringify(l.photos.map(photo))],
         );
         let gigId = '';
         for (const g of l.gigs) {
@@ -150,7 +156,7 @@ export async function seedDemo(db: Database): Promise<boolean> {
       'A hotel hall, a photographer, a decorated car, a cake and your Nekath consultation. Priced for 200 guests.', [
         { key: 'l-palm-ocean', total: price('l-palm-ocean', 200) },
         { key: 'l-ff-dilan', total: price('l-ff-dilan') },
-        { key: 'l-sv-austin', total: price('l-sv-austin') },
+        { key: 'l-sv-saloon', total: price('l-sv-saloon') },
         { key: cake, quantity: 5, total: price(cake, 5) },
         { key: nekath, total: price(nekath) },
       ]);

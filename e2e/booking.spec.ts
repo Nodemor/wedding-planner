@@ -24,11 +24,25 @@ test('a booking goes from request to confirmed across couple, agent and vendor',
   await request.getByRole('button', { name: /^Accept/ }).click();
   await expect(vendor.getByText(/is locked in your calendar/)).toBeVisible();
 
+  // The bank declines the card once, and the second try goes through.
+  await couple.goto(`/plan/${weddingId}`);
+  await couple.getByRole('link', { name: 'Pay the advance' }).click();
+  await couple.getByLabel('Phone').fill('077 123 4567');
+  await couple.getByRole('button', { name: /^Pay LKR/ }).click();
+  await couple.getByRole('button', { name: 'Pay as if the bank declines' }).click();
+  await expect(couple.getByRole('heading', { name: 'The payment did not go through' })).toBeVisible();
+  await couple.getByRole('link', { name: 'Try again' }).click();
+  await couple.getByLabel('Phone').fill('077 123 4567');
+  await couple.getByRole('button', { name: /^Pay LKR/ }).click();
+  await couple.getByRole('button', { name: 'Pay as if the card works' }).click();
+  await expect(couple.getByRole('heading', { name: 'Payment received' })).toBeVisible();
+
+  // The balance is paid in cash.
   await agent.reload();
+  await expect(agent.getByText('Confirmed', { exact: true }).first()).toBeVisible();
   await agent.getByRole('button', { name: 'Record a payment' }).click();
   await agent.getByRole('dialog').getByRole('button', { name: 'Record payment' }).click();
   await expect(agent.getByRole('dialog')).toBeHidden();
-  await expect(agent.getByText('Confirmed', { exact: true }).first()).toBeVisible();
 
   await couple.goto(`/plan/${weddingId}`);
   await expect(couple.getByRole('heading', { name: '1 of 7 lamps lit' })).toBeVisible();

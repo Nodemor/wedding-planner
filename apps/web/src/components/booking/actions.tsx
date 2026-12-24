@@ -9,7 +9,7 @@ import { HoldButton } from '@/components/ui/hold-button';
 import { RatingInput } from '@/components/ui/rating-input';
 import { call, formText, toNumber, useAction } from '@/lib/client';
 import { formatLongDate } from '@/lib/dates';
-import { formatLKR, formatPrice, priceUnit } from '@/lib/format';
+import { formatLKR, formatPrice, formatWhen, priceUnit } from '@/lib/format';
 
 type Size = 'sm' | 'default';
 const Problem = ({ text }: { text: string | null }) =>
@@ -227,6 +227,69 @@ export function RecordPayment({ booking, size = 'sm' }: { booking: Booking; size
             {pending ? 'Recording' : 'Record payment'}
           </Button>
         </form>
+      )}
+    </Dialog>
+  );
+}
+
+/** The agent compares the couple's transfer with the bank account. */
+export function ReviewTransfer({ booking, size = 'sm' }: { booking: Booking; size?: Size }) {
+  const { run, pending, error } = useAction();
+  const [missing, setMissing] = useState(false);
+  const t = booking.openTransfer;
+  if (!t) return null;
+  const send = (body: object, done: string, close: () => void) => run(() => call('POST', `/payments/transfers/${t.id}/review`, body), { done, onDone: close });
+  return (
+    <Dialog title="Check this bank transfer" trigger={(open) => <Button size={size} onClick={open}>Check the transfer</Button>}>
+      {(close) => (
+        <div className="space-y-5">
+          <dl className="divide-y divide-line rounded-lg border border-line bg-petal">
+            {[
+              ['Amount', formatLKR(t.amount)],
+              ['Reference', t.reference],
+              ['Sent', formatWhen(t.createdAt)],
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between gap-4 px-4 py-2.5">
+                <dt className="text-ink-soft">{label}</dt>
+                <dd className="font-medium">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {t.slip ? (
+            <a href={`/bff/payments/orders/${t.id}/slip`} target="_blank" rel="noreferrer" className="inline-block font-medium underline decoration-marigold decoration-2 underline-offset-4">
+              {t.slip.endsWith('.pdf') ? 'Download the slip' : 'Open the slip'}
+            </a>
+          ) : (
+            <p className="text-ink-soft">They did not add a slip.</p>
+          )}
+          <p>Look for the money in the bank account. A slip alone is not proof.</p>
+          <Problem text={error} />
+          {missing ? (
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send({ received: false, reason: formText(e.currentTarget).reason }, 'The couple has been told', close);
+              }}
+            >
+              <Field label="What should the couple know?">
+                <Input name="reason" required minLength={2} maxLength={300} defaultValue="The money is not in the account. Check the account number and send the slip again." />
+              </Field>
+              <Button type="submit" variant="danger" disabled={pending}>
+                {pending ? 'Sending' : 'Tell the couple'}
+              </Button>
+            </form>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              <Button disabled={pending} onClick={() => send({ received: true }, 'Payment recorded', close)}>
+                {pending ? 'Recording' : 'The money is there'}
+              </Button>
+              <Button variant="outline" disabled={pending} onClick={() => setMissing(true)}>
+                It is not there
+              </Button>
+            </div>
+          )}
+        </div>
       )}
     </Dialog>
   );

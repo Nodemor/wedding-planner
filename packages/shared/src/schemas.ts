@@ -12,6 +12,7 @@ import {
   VERIFICATION_STATUSES,
   WEDDING_STATUSES,
 } from './domain';
+import { SETTING_KEYS, type SettingKey } from './integrations';
 
 // ---- primitives ----
 export const Id = z.uuid();
@@ -54,8 +55,17 @@ export const UpdateProfileBody = refineNotEmpty(
     fullName: z.string().trim().min(2).max(120).optional(),
     phone: z.string().trim().min(7).max(20).nullable().optional(),
     area: z.string().trim().min(2).max(60).nullable().optional(),
+    notifyEmail: z.boolean().optional(),
+    notifyWhatsapp: z.boolean().optional(),
   }),
 );
+export const ForgotPasswordBody = z.object({ email: z.email('Enter a valid email address.').trim().toLowerCase() });
+export const ResetPasswordBody = z.object({ token: z.string().min(20).max(200), password: Password });
+/** Six digits from the phone app, or one of the recovery codes. */
+export const SignInCode = z.string().trim().min(6).max(20);
+export const SignInCodeBody = z.object({ challenge: z.string().min(1).max(2000), code: SignInCode });
+export const TwoStepCodeBody = z.object({ code: SignInCode });
+export const TwoStepOffBody = z.object({ password: z.string().min(1).max(200) });
 export const ChangePasswordBody = z.object({ currentPassword: z.string().min(1).max(200), newPassword: Password });
 
 // ---- public catalogue ----
@@ -283,6 +293,24 @@ export const RecordPaymentBody = z.object({
   reference: z.string().trim().min(1).max(120).optional(),
 });
 
+// ---- online payments and transfers ----
+export const CheckoutBody = z.object({
+  bookingId: Id,
+  /** Gateways require a phone number. */
+  phone: z.string().trim().min(7, 'Enter your phone number.').max(20),
+});
+export const TransferBody = z.object({
+  bookingId: Id,
+  reference: z.string().trim().min(2, 'Enter the reference on your transfer.').max(80),
+  slip: z.string().regex(/^[0-9a-f-]{36}\.(jpg|png|webp|avif|pdf)$/).optional(),
+});
+export const ReviewTransferBody = z.discriminatedUnion('received', [
+  z.object({ received: z.literal(true) }),
+  z.object({ received: z.literal(false), reason: z.string().trim().min(2).max(300) }),
+]);
+export const ClosePaymentReviewBody = z.object({ note: z.string().trim().min(2).max(200) });
+export const TestPaymentBody = z.object({ outcome: z.enum(['paid', 'declined', 'cancelled']) });
+
 export const CreateReviewBody = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(4000).optional(),
@@ -315,6 +343,21 @@ export const UserListQuery = z.object({
 });
 export const SetRoleBody = z.object({ role: z.enum(USER_ROLES) });
 export const SetCategoryBody = z.object({ isOpen: z.boolean() });
+
+export const SaveSettingsBody = z.object({
+  /** An empty string removes the value. */
+  values: z.partialRecord(z.enum(SETTING_KEYS as [SettingKey, ...SettingKey[]]), z.string().trim().max(4000)).refine((v) => Object.keys(v).length > 0),
+});
+export const TestSettingsBody = z.object({ to: z.string().trim().min(5).max(200) });
+
+// ---- site assistant ----
+export const ChatBody = z.object({
+  messages: z
+    .array(z.object({ role: z.enum(['user', 'assistant']), text: z.string().trim().min(1).max(2000) }))
+    .min(1)
+    .max(24)
+    .refine((m) => m.at(-1)?.role === 'user' && m.at(-1)!.text.length <= 600, { message: 'Keep it under 600 characters.' }),
+});
 
 export const CancelBookingBody = z.object({
   reason: z.string().trim().max(1000).optional(),

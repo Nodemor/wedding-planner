@@ -22,14 +22,35 @@ test('vendors: search by name, open one, asked to sign up before booking', async
   await expect(page.getByRole('link', { name: 'Create an account to request' })).toHaveAttribute('href', /\/signup\?next=/);
 });
 
-test('no page scrolls sideways, and unknown addresses say so', async ({ page }) => {
-  for (const path of ['/', '/vendors', '/vendors/palm-shore-banquets', '/packages', '/signin', '/signup']) {
+test('the chat assistant finds vendors and opens one', async ({ page }) => {
+  await page.goto('/packages');
+  await page.getByRole('button', { name: 'Ask Samanali' }).click();
+  const chat = page.getByRole('dialog', { name: 'Chat with Samanali' });
+  await chat.getByRole('button', { name: 'Photographers in Matara' }).click();
+  const vendor = chat.locator('a[href^="/vendors/"]').first();
+  await expect(vendor).toBeVisible();
+  await chat.getByLabel('Your question').fill('How does booking work?');
+  await chat.getByLabel('Your question').press('Enter');
+  await expect(chat.getByText(/24 hours/)).toBeVisible();
+  await vendor.click();
+  await expect(page).toHaveURL(/\/vendors\/.+/);
+});
+
+test('no page scrolls sideways or breaks the security policy, and unknown addresses say so', async ({ page }) => {
+  const blocked: string[] = [];
+  page.on('console', (m) => {
+    if (/Content Security Policy/i.test(m.text())) blocked.push(m.text());
+  });
+  for (const path of ['/', '/vendors', '/vendors/palm-shore-banquets', '/packages', '/credits', '/signin', '/signup', '/forgot-password']) {
     await page.goto(path);
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(extra, path).toBeLessThanOrEqual(0);
   }
-  expect((await page.goto('/vendors/nobody-here'))!.status()).toBe(404);
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  for (const path of ['/vendors/nobody-here', '/nothing-here']) {
+    expect((await page.goto(path))!.status(), path).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+  expect(blocked).toEqual([]);
 });
 
 test('workspaces are closed to visitors', async ({ page }) => {

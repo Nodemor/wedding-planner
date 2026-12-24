@@ -3,15 +3,15 @@ import { schemas } from '@wedding/shared';
 import { HttpError } from '../lib/errors';
 import { parse } from '../lib/validate';
 import { requireAuth, requireRole } from '../middleware/auth';
-import { fireAndForget, type Notifier } from '../services/notifier';
 
 /**
  * Booking flow:
  *   couple requests listing -> (agent assigned) -> vendor has 24h -> accept: date locks, advance due
  *                                                                 -> decline/expire: agent swaps in a backup
  * Every state change runs in a Postgres function, so the rules hold even for direct DB clients.
+ * Database triggers tell the people involved; services/deliveries.ts sends those messages out.
  */
-export function bookingsRouter(notifier: Notifier): Router {
+export function bookingsRouter(): Router {
   const router = Router();
 
   router.get('/', requireAuth, async (req, res) => {
@@ -30,7 +30,6 @@ export function bookingsRouter(notifier: Notifier): Router {
   router.post('/', requireRole('customer', 'agent', 'admin'), async (req, res) => {
     const body = parse(schemas.CreateBookingBody, req.body);
     const booking = await req.repos.bookings.request(body);
-    if (booking.status === 'pending_vendor') fireAndForget(notifier.vendorActionRequired([booking]));
     res.status(201).location(`/api/v1/bookings/${booking.id}`).json({ data: booking });
   });
 
@@ -39,7 +38,6 @@ export function bookingsRouter(notifier: Notifier): Router {
     const { id } = parse(schemas.IdParams, req.params);
     const body = parse(schemas.RespondToBookingBody, req.body);
     const booking = await req.repos.bookings.respond(id, body.accept, body.accept ? undefined : body.reason);
-    fireAndForget(notifier.bookingResponded(booking));
     res.json({ data: booking });
   });
 
@@ -48,7 +46,6 @@ export function bookingsRouter(notifier: Notifier): Router {
     const { id } = parse(schemas.IdParams, req.params);
     const body = parse(schemas.SwapBookingBody, req.body);
     const booking = await req.repos.bookings.swap(id, body);
-    fireAndForget(notifier.vendorActionRequired([booking]));
     res.status(201).location(`/api/v1/bookings/${booking.id}`).json({ data: booking });
   });
 

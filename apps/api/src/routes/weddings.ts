@@ -3,9 +3,8 @@ import { schemas } from '@wedding/shared';
 import { HttpError } from '../lib/errors';
 import { parse } from '../lib/validate';
 import { requireAuth, requireRole } from '../middleware/auth';
-import { fireAndForget, type Notifier } from '../services/notifier';
 
-export function weddingsRouter(notifier: Notifier): Router {
+export function weddingsRouter(): Router {
   const router = Router();
 
   router.post('/', requireRole('customer', 'admin'), async (req, res) => {
@@ -38,8 +37,6 @@ export function weddingsRouter(notifier: Notifier): Router {
     const { id } = parse(schemas.IdParams, req.params);
     const { packageId } = parse(schemas.RequestPackageBody, req.body);
     const result = await req.repos.weddings.requestPackage(id, packageId);
-    const pending = await req.repos.bookings.awaitingVendor(id);
-    if (pending.length > 0) fireAndForget(notifier.vendorActionRequired(pending));
     res.status(201).json({ data: result });
   });
 
@@ -114,8 +111,6 @@ export function weddingsRouter(notifier: Notifier): Router {
     const { id } = parse(schemas.IdParams, req.params);
     const { agentId } = parse(schemas.AssignAgentBody, req.body ?? {});
     const wedding = await req.repos.weddings.assignAgent(id, agentId);
-    const pending = await req.repos.bookings.awaitingVendor(id);
-    if (pending.length > 0) fireAndForget(notifier.vendorActionRequired(pending));
     res.json({ data: wedding });
   });
 

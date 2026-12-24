@@ -18,6 +18,14 @@ const Env = z
     MIGRATIONS_DIR: z.string().default('../../supabase/migrations'),
     /** Signs sessions. Left empty, the database generates and keeps one. */
     AUTH_SECRET: optionalString.refine((v) => v === undefined || v.length >= 32, { message: 'Use at least 32 characters' }),
+    /** The site's public address. Links in messages and the payment gateway use it. */
+    SITE_URL: z
+      .url({ protocol: /^https?$/ })
+      .default('http://localhost:3000')
+      .transform((v) => v.replace(/\/+$/, '')),
+    APP_NAME: z.string().default('Wedding Platform'),
+    /** Opens the keys saved under Connections. Defaults to AUTH_SECRET. */
+    SETTINGS_KEY: optionalString.refine((v) => v === undefined || v.length >= 32, { message: 'Use at least 32 characters' }),
     /** Set these three to use Supabase Auth instead of the built-in accounts. */
     SUPABASE_URL: optionalString,
     SUPABASE_ANON_KEY: optionalString,
@@ -34,6 +42,7 @@ const Env = z
   .refine((e) => !e.SUPABASE_URL || (e.SUPABASE_ANON_KEY && e.DATABASE_URL), {
     message: 'SUPABASE_URL also needs SUPABASE_ANON_KEY and DATABASE_URL (the project\'s Postgres connection string)',
   })
+  .refine((e) => !e.SUPABASE_URL || e.SETTINGS_KEY || e.AUTH_SECRET, { message: 'With SUPABASE_URL, also set SETTINGS_KEY (at least 32 characters)' })
   .refine((e) => e.NODE_ENV !== 'production' || e.DATABASE_URL, {
     message: 'Set DATABASE_URL in production. The embedded database is for development.',
   });

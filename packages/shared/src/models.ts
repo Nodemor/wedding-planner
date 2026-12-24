@@ -12,6 +12,7 @@ import type {
   VerificationStatus,
   WeddingStatus,
 } from './domain';
+import type { SettingKey } from './integrations';
 
 export interface Page<T> {
   data: T[];
@@ -30,6 +31,9 @@ export interface Profile {
   fullName: string | null;
   phone: string | null;
   area: string | null;
+  /** Only present for the signed-in person's own profile. */
+  notifyEmail?: boolean;
+  notifyWhatsapp?: boolean;
 }
 
 export interface AdminUser extends Profile {
@@ -306,6 +310,108 @@ export interface Booking {
   /** Advance and balance received, minus refunds. */
   paidAmount?: number;
   reviewRating?: number | null;
+  /** A bank transfer the agent still has to check. Never sent to the vendor. */
+  openTransfer?: { id: string; amount: number; reference: string | null; slip: string | null; createdAt: string } | null;
+}
+
+export interface PaymentOrder {
+  id: string;
+  bookingId: string;
+  provider: 'payhere' | 'test' | 'bank_transfer';
+  kind: 'advance' | 'balance';
+  amount: number;
+  currency: string;
+  status: 'pending' | 'paid' | 'failed' | 'cancelled' | 'review';
+  providerPaymentId: string | null;
+  method: string | null;
+  reference: string | null;
+  slip: string | null;
+  note: string | null;
+  createdAt: string;
+  vendorName?: string | null;
+  listingTitle?: string | null;
+  customerName?: string | null;
+}
+
+/** How couples can pay right now. */
+export interface PaymentOptions {
+  card: 'payhere' | 'test' | null;
+  sandbox: boolean;
+  bank: { name: string; branch: string | null; accountName: string; accountNumber: string } | null;
+}
+/** What the browser does next: post a form to the gateway, or open the test page. */
+export type Checkout = { orderId: string; action: string; fields: Record<string, string> } | { orderId: string; href: string };
+
+/** What the public site may know about how it is set up. */
+export interface SiteMeta {
+  demo: boolean;
+  contact: { whatsapp: string | null; email: string | null };
+  /** False when nobody has set up email yet, so a reset link could not arrive. */
+  passwordReset: boolean;
+  /** Whether chat messages go to an outside AI service. */
+  chatUsesModel: boolean;
+}
+
+export interface SettingState {
+  key: SettingKey;
+  /** Where the value comes from. Null when it is not set. */
+  source: 'site' | 'server' | null;
+  /** Never sent for secrets. */
+  value: string | null;
+  /** Last characters of a secret, to recognise it by. */
+  ending: string | null;
+}
+export interface SettingsOverview {
+  settings: SettingState[];
+  siteUrl: string;
+  /** The address is public, so gateways can reach it. */
+  siteUrlPublic: boolean;
+  deliveries: { queued: number; sent: number; failed: number };
+  chatToday: number;
+}
+export interface Delivery {
+  id: string;
+  channel: 'email' | 'whatsapp';
+  status: 'queued' | 'sending' | 'sent' | 'failed' | 'skipped';
+  attempts: number;
+  error: string | null;
+  createdAt: string;
+  sentAt: string | null;
+  title: string;
+  fullName: string | null;
+}
+export interface AuditEntry {
+  id: number;
+  at: string;
+  action: string;
+  detail: string | null;
+  ip: string | null;
+  actorName: string | null;
+}
+
+export interface TwoStepState {
+  /** False when accounts live in Supabase Auth, which has its own settings for this. */
+  available: boolean;
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
+/** One line of the assistant's streamed answer. */
+export type ChatEvent =
+  | { type: 'text'; text: string }
+  | { type: 'vendors'; vendors: ChatVendor[]; href: string }
+  | { type: 'links'; links: { label: string; href: string }[] }
+  | { type: 'error'; message: string }
+  | { type: 'done' };
+export interface ChatVendor {
+  slug: string;
+  name: string;
+  category: VendorCategory;
+  area: string;
+  coverImageUrl: string | null;
+  priceFrom: number | null;
+  ratingAvg: number;
+  ratingCount: number;
 }
 
 export interface Payment {
@@ -369,6 +475,8 @@ export interface AdminOverview {
   bookingsNeedBackup: number;
   bookingsAdvanceDue: number;
   customRequestsOpen: number;
+  /** Transfers to check and payments that did not match their booking. */
+  paymentsToCheck: number;
   commissionPending: number;
   commissionCollected: number;
   confirmedValue: number;

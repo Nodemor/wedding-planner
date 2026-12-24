@@ -34,9 +34,12 @@ describe('accounts', () => {
   it('changing the password ends other sessions', async () => {
     const other = (await post('/login', { email, password: 'correct horse' })).body.data;
     const change = (currentPassword: string) =>
-      request(t.realTokensApp).post('/api/v1/me/password').set('Authorization', `Bearer ${other.accessToken}`).send({ currentPassword, newPassword: 'battery staple' });
+      request(t.realTokensApp).post('/api/v1/auth/password').set('Authorization', `Bearer ${other.accessToken}`).send({ currentPassword, newPassword: 'battery staple' });
     expect((await change('wrong one')).status).toBe(400);
-    expect((await change('correct horse')).status).toBe(204);
+    const changed = await change('correct horse');
+    expect(changed.status).toBe(200);
+    // This device keeps working with the session it gets back.
+    expect((await post('/refresh', { refreshToken: changed.body.data.refreshToken })).status).toBe(200);
     expect((await post('/refresh', { refreshToken: other.refreshToken })).status).toBe(401);
     expect((await post('/login', { email, password: 'battery staple' })).status).toBe(200);
   });

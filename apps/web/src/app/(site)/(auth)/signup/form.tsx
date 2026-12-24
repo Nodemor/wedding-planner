@@ -36,6 +36,12 @@ export function SignUpForm({ next, startAs }: { next?: string; startAs: 'custome
             ))}
           </div>
         </fieldset>
+        <div className="absolute -left-[999rem] size-px overflow-hidden" aria-hidden="true">
+          <label>
+            Leave this empty
+            <input name="company_url" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
         <Field label="Your name" error={state.fields?.fullName}>
           <Input name="fullName" autoComplete="name" required defaultValue={v.fullName} />
         </Field>

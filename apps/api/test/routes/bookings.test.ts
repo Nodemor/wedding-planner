@@ -92,7 +92,7 @@ describe('POST /api/v1/bookings', () => {
     const res = await book(t.users.customerA, t.weddings.weddingA);
     expect(res.status).toBe(201);
     expect(res.body.data.status).toBe('pending_vendor');
-    expect(t.notifier.vendorActionRequired).toHaveBeenCalledOnce();
+    expect(await t.inbox(t.users.vendorOwner)).toEqual(['New request for Vintage Benz']);
   });
 });
 
@@ -112,7 +112,7 @@ describe('booking flow after the request', () => {
     expect(res.status).toBe(200);
     expect(res.body.data.assignedAgentId).toBe(t.users.agent);
     expect((await t.bookingsFor(t.listing))[0]?.status).toBe('pending_vendor');
-    expect(t.notifier.vendorActionRequired).toHaveBeenCalledOnce();
+    expect(await t.inbox(t.users.vendorOwner)).toEqual(['New request for Vintage Benz']);
   });
 
   it('customers cannot assign agents', async () => {
@@ -153,7 +153,7 @@ describe('booking flow after the request', () => {
       .send({ accept: true });
     expect(accepted.status).toBe(200);
     expect(accepted.body.data.status).toBe('accepted');
-    expect(t.notifier.bookingResponded).toHaveBeenCalledOnce();
+    expect((await t.inbox(t.users.customerA))[0]).toMatch(/Matara Wedding Cars/);
 
     const again = await request(t.app)
       .post(`/api/v1/bookings/${id}/respond`)

@@ -62,6 +62,7 @@ export function supabaseAuth(opts: { url: string; anonKey: string; jwtSecret?: s
         throw new HttpError(400, 'wrong_password', 'Your current password is not right.');
       }
       await call('PUT', '/user', { password: next }, token);
+      return null;
     },
     verify: createSupabaseVerifier({ supabaseUrl: opts.url, jwtSecret: opts.jwtSecret }),
   };

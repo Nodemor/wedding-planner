@@ -103,6 +103,11 @@ API_PORT=$API_PORT
 DATABASE_URL=postgresql://wedding:$db_pass@127.0.0.1:$db_port/wedding
 # Signs the sessions. Changing it signs everybody out.
 AUTH_SECRET=$(openssl rand -hex 32)
+# Opens the keys saved in the admin panel under Connections. If it is lost they have to be entered again.
+SETTINGS_KEY=$(openssl rand -hex 32)
+# Links in emails and the payment gateway use this address.
+SITE_URL=https://$DOMAIN
+APP_NAME="$APP_NAME"
 MIGRATIONS_DIR=$BASE/current/migrations
 # Uploaded photos live here, outside the code, so updates never touch them.
 DATA_DIR=$DATA/files

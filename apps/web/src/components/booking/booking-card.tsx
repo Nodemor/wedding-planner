@@ -7,12 +7,17 @@ import { BOOKING_STATUS, Status } from '@/components/ui/status';
 import { formatLongDate, todayInColombo } from '@/lib/dates';
 import { formatLKR, formatUntil } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { CancelBooking, CompleteBooking, RecordPayment, RespondToBooking, ReviewBooking, SwapBooking } from './actions';
+import { CancelBooking, CompleteBooking, RecordPayment, RespondToBooking, ReviewTransfer, ReviewBooking, SwapBooking } from './actions';
 
 export type BookingViewer = 'couple' | 'vendor' | 'agent' | 'admin';
 
 function next(b: Booking, viewer: BookingViewer): string | null {
   const paid = b.paidAmount ?? 0;
+  if (b.openTransfer) {
+    return viewer === 'couple'
+      ? `Your agent is checking your ${formatLKR(b.openTransfer.amount)} bank transfer.`
+      : `The couple says they sent ${formatLKR(b.openTransfer.amount)}. Reference: ${b.openTransfer.reference}`;
+  }
   const answerBy = b.respondBy ? formatUntil(b.respondBy) : null;
   switch (b.status) {
     case 'requested':
@@ -21,7 +26,7 @@ function next(b: Booking, viewer: BookingViewer): string | null {
       return viewer === 'vendor' ? `Answer ${answerBy ?? 'soon'} or the couple gets a backup.` : `The vendor has to answer ${answerBy ?? 'within 24 hours'}.`;
     case 'accepted':
       return viewer === 'couple'
-        ? `Pay the ${formatLKR(b.advanceAmount)} advance to your agent to confirm. They record it here.`
+        ? `${b.vendor?.businessName ?? 'The vendor'} accepted. Pay the ${formatLKR(b.advanceAmount)} advance to confirm.`
         : `Waiting for the ${formatLKR(b.advanceAmount)} advance.${viewer === 'vendor' ? ' The date is locked for this couple.' : ''}`;
     case 'confirmed':
       return paid >= b.price ? 'Paid in full.' : `${formatLKR(paid)} paid, ${formatLKR(b.price - paid)} to go.`;
@@ -38,6 +43,7 @@ export function BookingCard({ booking: b, viewer, messagesHref, detailHref }: { 
   const staff = viewer === 'agent' || viewer === 'admin';
   const passed = b.eventDate <= todayInColombo();
   const hint = next(b, viewer);
+  const owes = b.status === 'accepted' || ((b.status === 'confirmed' || b.status === 'completed') && (b.paidAmount ?? 0) < b.price);
   const heading = viewer === 'vendor' ? (b.weddingTitle ?? b.customer?.fullName ?? 'A couple') : (b.vendor?.businessName ?? 'Vendor');
   return (
     <article className={cn('flex flex-col gap-x-6 gap-y-4 rounded-lg bg-petal p-4 sm:flex-row sm:p-5', closed && 'bg-petal/55')}>
@@ -73,6 +79,12 @@ export function BookingCard({ booking: b, viewer, messagesHref, detailHref }: { 
         {hint ? <p className="mt-1.5">{hint}</p> : null}
         {closed && b.statusReason ? <p className="mt-1.5 text-ink-soft">Reason: {b.statusReason}</p> : null}
         <div className="mt-3.5 flex flex-wrap items-center gap-2 empty:hidden">
+          {viewer === 'couple' && owes && !b.openTransfer ? (
+            <Button asChild size="sm" variant={b.status === 'accepted' ? 'default' : 'outline'}>
+              <Link href={`/plan/pay/${b.id}`}>{b.status === 'accepted' ? 'Pay the advance' : 'Pay the balance'}</Link>
+            </Button>
+          ) : null}
+          {staff && b.openTransfer ? <ReviewTransfer booking={b} /> : null}
           {b.status === 'pending_vendor' && (viewer === 'vendor' || viewer === 'admin') ? <RespondToBooking booking={b} /> : null}
           {staff && (b.status === 'declined' || b.status === 'expired') ? <SwapBooking booking={b} primary /> : null}
           {staff && (b.status === 'accepted' || b.status === 'confirmed' || (b.status === 'cancelled' && (b.paidAmount ?? 0) > 0)) ? <RecordPayment booking={b} /> : null}

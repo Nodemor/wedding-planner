@@ -16,11 +16,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: '/admin/weddings', label: 'Weddings', icon: 'weddings', count: o.weddingsUnassigned },
       { href: '/admin/bookings', label: 'Bookings', icon: 'bookings', count: o.bookingsNeedBackup },
       { href: '/admin/vendors', label: 'Vendors', icon: 'vendors', count: o.vendorsPending },
-      { href: '/admin/payments', label: 'Payments', icon: 'payments' },
+      { href: '/admin/payments', label: 'Payments', icon: 'payments', count: o.paymentsToCheck },
       { href: '/admin/packages', label: 'Packages', icon: 'packages' },
       { href: '/admin/categories', label: 'Categories', icon: 'settings' },
       { href: '/admin/reviews', label: 'Reviews', icon: 'reviews' },
       { href: '/admin/people', label: 'People', icon: 'people' },
+      { href: '/admin/connections', label: 'Connections', icon: 'connections' },
+      { href: '/admin/activity', label: 'Activity', icon: 'activity' },
     ];
   }
   return (
