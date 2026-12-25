@@ -59,7 +59,7 @@ export class Flight {
 
   /** The opening: they lift off the flowers one after another. */
   begin(count: number) {
-    const spots = this.perches();
+    const spots = this.perches().filter((p) => p.at());
     this.flies.slice(0, count).forEach((b, i) => {
       const from = spots[i % spots.length]?.at() ?? { x: this.stage.clientWidth * 0.8, y: this.stage.clientHeight * 0.4 };
       this.place(b, from);

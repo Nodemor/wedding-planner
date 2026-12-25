@@ -11,6 +11,15 @@ test('home: pick a date and see who is free', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+test('home: "Check your date" brings the calendar fully into view', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Check your date' }).click();
+  const card = page.locator('[data-desk-card]');
+  await expect.poll(async () => Math.abs((await page.locator('#date').boundingBox())!.y)).toBeLessThan(4);
+  await expect.poll(() => card.evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.99);
+  await expect(page.getByRole('heading', { name: 'When is the wedding?' })).toBeInViewport();
+});
+
 test('vendors: search by name, open one, asked to sign up before booking', async ({ page }) => {
   await page.goto('/vendors');
   await page.getByLabel('Name or style').fill('Bay Beats');

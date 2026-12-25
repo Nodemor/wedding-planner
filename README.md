@@ -26,7 +26,7 @@ To start again with fresh demo data, stop the app and delete `apps/api/.data`.
 
 ## What is in it
 
-**Public site**: the home page with butterflies that follow the pointer, a date desk that reads the vendors' real calendars, vendor search by date, category, area and price, vendor pages with a calendar per hall, car or photographer, and packages that request every vendor at once. Samanali, the chat assistant, answers questions and looks up who is free.
+**Public site**: the home page with an araliya branch that opens to the pointer and butterflies that rest on it, a date desk that reads the vendors' real calendars, vendor search by date, category, area and price, vendor pages with a calendar per hall, car or photographer, and packages that request every vendor at once. Samanali, the chat assistant, answers questions and looks up who is free.
 
 **Couple's plan**: booking requests, an oil lamp with one flame per kind of vendor that lights as each is confirmed, a checklist, a timeline for the day, messages with the agent and each vendor, custom requests, and paying by card or bank transfer.
 

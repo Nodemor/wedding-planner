@@ -8,7 +8,7 @@ import { gsap, MOTION_OK, ScrollTrigger } from '@/lib/gsap';
 export function SmoothScroll() {
   useEffect(() => {
     if (!window.matchMedia(MOTION_OK).matches) return;
-    const lenis = new Lenis({ lerp: 0.12, anchors: { offset: -88 } });
+    const lenis = new Lenis({ lerp: 0.12, anchors: true });
     lenis.on('scroll', ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);

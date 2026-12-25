@@ -20,11 +20,9 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero />
-      <div className="relative isolate">
-        <Image src="/media/dusk.webp" alt="" fill sizes="100vw" className="-z-10 object-cover object-[45%_50%]" />
+      <Hero>
         <DateDesk today={today} categories={open} />
-      </div>
+      </Hero>
 
       <section aria-labelledby="categories-title" className="mx-auto max-w-7xl px-5 pt-24 lg:px-8 lg:pt-32">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 pb-8">

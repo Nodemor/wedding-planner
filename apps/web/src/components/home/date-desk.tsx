@@ -33,8 +33,8 @@ export function DateDesk({ today, categories }: { today: IsoDate; categories: Ca
   };
 
   return (
-    <section id="date" aria-labelledby="date-title" className="mx-auto flex min-h-svh max-w-6xl scroll-mt-0 items-center px-4 py-24 lg:px-8">
-      <div className="grid w-full overflow-hidden rounded-xl bg-petal shadow-2xl shadow-plum-deep/40 md:grid-cols-[minmax(20rem,0.85fr)_1fr]">
+    <section id="date" aria-labelledby="date-title" className="mx-auto flex min-h-svh max-w-6xl -scroll-mt-22 items-center px-4 py-24 lg:px-8">
+      <div data-desk-card className="grid w-full origin-bottom overflow-hidden rounded-xl bg-petal shadow-2xl shadow-plum-deep/40 md:grid-cols-[minmax(20rem,0.85fr)_1fr]">
         <div className="p-6 sm:p-8">
           <h2 id="date-title" className="text-title">
             When is the wedding?

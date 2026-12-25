@@ -1,37 +1,15 @@
 'use client';
 
+import { createScope, createTimeline, animate, onScroll, splitText, stagger } from 'animejs';
 import { Pause, Play } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { gsap, MOTION_OK, SplitText, useGSAP } from '@/lib/gsap';
+import { MOTION_OK } from '@/lib/gsap';
+import type { Araliya } from './araliya-scene';
 import { Butterfly, SPECIES } from './butterfly';
 import { Flight, type Perch, type Point } from './butterfly-flight';
-
-/** The clip, and the part of it that phones held upright get. Sizes in the clip's own pixels. */
-const CLIPS = {
-  wide: { video: '/media/hero/garden.mp4', still: '/media/hero/garden.webp', width: 1280, height: 720, left: 0, focus: 0.75 },
-  tall: { video: '/media/hero/garden-sm.mp4', still: '/media/hero/garden-sm.webp', width: 486, height: 720, left: 560, focus: 0.35 },
-};
-const TALL = '(max-width: 767px) and (orientation: portrait)';
-
-/** Where seven flowers are in the clip, every half second, so a resting butterfly moves with its flower. */
-const FLOWERS = [
-  [578, 200, 578, 199, 578, 199, 578, 193, 578, 185, 578, 173, 578, 163, 578, 174, 578, 184, 578, 194, 578, 201, 578, 205, 578, 200],
-  [675, 125, 675, 113, 675, 101, 675, 89, 675, 77, 675, 65, 675, 53, 675, 64, 675, 76, 675, 88, 675, 100, 675, 112, 675, 122],
-  [790, 62, 793, 50, 805, 38, 806, 26, 806, 14, 814, 2, 826, -10, 815, 5, 805, 20, 805, 32, 800, 44, 788, 56, 789, 63],
-  [850, 120, 858, 108, 870, 96, 882, 84, 894, 71, 906, 59, 918, 47, 906, 59, 894, 71, 882, 83, 870, 95, 858, 107, 852, 117],
-  [640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535, 640, 535],
-  [560, 600, 560, 600, 560, 602, 560, 602, 560, 607, 560, 610, 560, 619, 560, 609, 560, 607, 560, 601, 560, 601, 560, 599, 560, 600],
-  [705, 610, 705, 612, 705, 622, 705, 624, 705, 635, 705, 647, 709, 659, 707, 648, 706, 637, 706, 625, 706, 619, 706, 607, 705, 609],
-];
-
-function flowerAt(flower: number[], seconds: number): Point {
-  const t = Math.min(seconds * 2, 11.99);
-  const i = Math.floor(t);
-  const mix = (a: number, b: number) => a + (b - a) * (t - i);
-  return { x: mix(flower[i * 2]!, flower[i * 2 + 2]!), y: mix(flower[i * 2 + 1]!, flower[i * 2 + 3]!) };
-}
 
 /** Butterflies rest along the top of the headline's first line, where they hide no words. */
 function letterPerches(title: HTMLElement, stage: HTMLElement): Perch[] {
@@ -55,169 +33,215 @@ function letterPerches(title: HTMLElement, stage: HTMLElement): Perch[] {
 }
 
 /**
- * The opening: a poruwa at dusk with its lamps lit, and butterflies that rest on the flowers and on
- * the headline. Hold the pointer still and one lands on it; press the picture to let another go.
+ * The opening: an aisle at dusk, with an araliya branch across it that opens its flowers to the pointer
+ * and gives butterflies somewhere to rest. `children` is the calendar. It comes up over the same picture,
+ * so scrolling to it is one walk down the aisle.
  */
-export function Hero() {
+export function Hero({ children }: { children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const copy = useRef<HTMLDivElement>(null);
-  const intro = useRef<HTMLParagraphElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const flight = useRef<Flight | null>(null);
+  const branch = useRef<Araliya | null>(null);
+  const progress = useRef(0);
+  const running = useRef({ page: false, hero: false });
   const [mounted, setMounted] = useState(false);
   const [moves, setMoves] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     setMoves(window.matchMedia(MOTION_OK).matches);
   }, []);
 
-  // The clip loads after the page, and not at all for people saving data or avoiding motion.
-  useEffect(() => {
-    const v = video.current!;
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-    if (!moves || saveData) return;
-    v.src = (window.matchMedia(TALL).matches ? CLIPS.tall : CLIPS.wide).video;
-  }, [moves]);
-
+  // The branch, then the butterflies, which come out of its first flowers.
   useEffect(() => {
     if (!mounted) return;
     const el = stage.current!;
-    // The headline is still sliding into place for its first moments.
-    const settled = performance.now() + (moves ? 2000 : 0);
-    const flowers: Perch[] = FLOWERS.map((flower, i) => ({
-      id: `flower-${i}`,
-      at: () => {
-        const clip = window.matchMedia(TALL).matches ? CLIPS.tall : CLIPS.wide;
-        const { clientWidth: w, clientHeight: h } = el;
-        const scale = Math.max(w / clip.width, h / clip.height);
-        const p = flowerAt(flower, video.current?.currentTime ?? 0);
-        const x = (p.x - clip.left) * scale + (w - clip.width * scale) * clip.focus;
-        const y = p.y * scale + (h - clip.height * scale) * 0.5;
-        // On a phone some flowers are behind the intro text.
-        const box = el.getBoundingClientRect();
-        const text = intro.current!.getBoundingClientRect();
-        const onText = x > text.left - box.left - 10 && x < text.right - box.left + 10 && y > text.top - box.top - 24 && y < text.bottom - box.top + 24;
-        return x > 12 && x < w - 12 && y > 24 && y < h - 12 && !onText ? { x, y } : null;
-      },
-    }));
-    const f = new Flight(el, [...layer.current!.querySelectorAll<HTMLElement>('[data-butterfly]')], () => [...flowers, ...(performance.now() >= settled ? letterPerches(title.current!, el) : [])], (p) => {
+    const view = canvas.current!;
+    let gone = false;
+    let timer = 0;
+    let size: ResizeObserver | null = null;
+
+    // The flowers stay with the picture while the headline scrolls away from it.
+    const flowers = (): Perch[] =>
+      (branch.current?.perches ?? []).map(({ id, at }) => ({
+        id,
+        at: () => {
+          const p = at();
+          if (!p) return null;
+          const from = view.getBoundingClientRect();
+          const to = el.getBoundingClientRect();
+          return { x: p.x, y: p.y + from.top - to.top };
+        },
+      }));
+    const f = new Flight(el, [...layer.current!.querySelectorAll<HTMLElement>('[data-butterfly]')], () => [...flowers(), ...letterPerches(title.current!, el)], (p) => {
       const box = el.getBoundingClientRect();
-      const words = copy.current!.getBoundingClientRect();
-      return p.x > title.current!.getBoundingClientRect().right - box.left + 20 || p.y < words.top - box.top - 20;
+      return p.x > title.current!.getBoundingClientRect().right - box.left + 20 || p.y < copy.current!.getBoundingClientRect().top - box.top - 20;
     });
-    flight.current = f;
-    let alive = true;
-    void document.fonts.ready.then(() => {
-      if (!alive) return;
-      if (moves) f.begin(window.innerWidth < 768 ? 6 : 10);
-      else f.still(5);
-    });
+
+    const start = async () => {
+      const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      try {
+        if (saveData) throw new Error('Saving data');
+        // The headline finishes moving first: building the branch takes a moment.
+        const [{ createAraliya }] = await Promise.all([import('./araliya-scene'), new Promise((done) => setTimeout(done, moves ? 1500 : 0))]);
+        if (gone) return;
+        const b = createAraliya(view, { still: !moves, small: window.innerWidth < 768 });
+        await b.ready;
+        if (gone) return b.dispose();
+        branch.current = b;
+        const fit = () => b.resize(view.clientWidth, view.clientHeight, title.current!.getBoundingClientRect().top - el.getBoundingClientRect().top);
+        size = new ResizeObserver(fit);
+        size.observe(view);
+        fit();
+        b.setProgress(progress.current);
+        b.run(running.current.page);
+      } catch {
+        // Without WebGL the photo stands on its own, and butterflies use the headline.
+      }
+      await document.fonts.ready;
+      if (gone) return;
+      timer = window.setTimeout(
+        () => {
+          flight.current = f;
+          if (moves) f.begin(window.innerWidth < 768 ? 5 : 9);
+          else f.still(4);
+          if (running.current.hero) f.start();
+        },
+        moves && branch.current ? 3600 : 0,
+      );
+    };
+    void start();
     return () => {
-      alive = false;
+      gone = true;
+      clearTimeout(timer);
+      size?.disconnect();
       f.stop();
+      flight.current = null;
+      branch.current?.dispose();
+      branch.current = null;
     };
   }, [mounted, moves]);
 
-  // Everything rests while the hero is off screen or paused.
+  // Everything rests while it is off screen or paused.
   useEffect(() => {
     if (!moves) return;
-    const run = (on: boolean) => {
-      if (on) {
-        flight.current?.start();
-        void video.current?.play().catch(() => {});
-      } else {
-        flight.current?.stop();
-        video.current?.pause();
+    const watch = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const on = isIntersecting && !paused;
+        if (target === root.current) {
+          running.current.page = on;
+          branch.current?.run(on);
+        } else {
+          running.current.hero = on;
+          if (on) flight.current?.start();
+          else flight.current?.stop();
+        }
       }
-    };
-    const watch = new IntersectionObserver(([entry]) => run(!!entry?.isIntersecting && !paused));
+    });
+    watch.observe(root.current!);
     watch.observe(stage.current!);
     return () => watch.disconnect();
   }, [moves, paused]);
 
-  useGSAP(
-    () => {
-      gsap.matchMedia().add(MOTION_OK, () => {
-        // The one entrance on this page: the headline rises into the dusk, line by line.
-        const split = SplitText.create(title.current, {
-          type: 'lines',
-          mask: 'lines',
-          autoSplit: true,
-          onSplit: (self) => gsap.from(self.lines, { yPercent: 110, duration: 1.1, ease: 'power4.out', stagger: 0.09, delay: 0.1 }),
-        });
-        gsap.from('[data-hero-after]', { autoAlpha: 0, y: 18, duration: 0.8, delay: 0.7, ease: 'power2.out' });
-        return () => split.revert();
+  useEffect(() => {
+    if (!moves) return;
+    const scope = createScope({ root }).add(() => {
+      // The headline rises into the dusk, line by line.
+      splitText(title.current!, { lines: { wrap: 'clip' }, accessible: false }).addEffect((split) => {
+        animate(split.lines, { y: ['110%', '0%'], duration: 1100, delay: stagger(90), ease: 'outQuart', onComplete: () => split.revert() });
       });
-    },
-    { scope: stage },
-  );
+      animate('[data-hero-after]', { opacity: [0, 1], y: [18, 0], duration: 800, delay: 700, ease: 'outQuad' });
 
-  const spot = (e: React.PointerEvent | React.MouseEvent) => {
-    const box = stage.current!.getBoundingClientRect();
-    return { x: e.clientX - box.left, y: e.clientY - box.top, onControl: !!(e.target as Element).closest('a,button') };
-  };
+      // The walk to the calendar. It is finished where "Check your date" stops.
+      createTimeline({
+        defaults: { ease: 'linear', duration: 1000 },
+        autoplay: onScroll({ target: '[data-desk]', enter: 'bottom top', leave: 'top top', sync: 0.6 }),
+        onUpdate: (self) => {
+          progress.current = self.progress;
+          branch.current?.setProgress(self.progress);
+        },
+      })
+        .add('[data-photo]', { scale: [1, 1.2], ease: 'inOutSine' }, 0)
+        .add('[data-shade]', { opacity: [1, 0] }, 0)
+        .add('[data-veil]', { opacity: [0, 1] }, 0)
+        .add('[data-hero-copy]', { opacity: [1, 0], y: [0, -70], duration: 520 }, 0)
+        .add('[data-hero-hint]', { opacity: [1, 0], duration: 260 }, 0)
+        .add('[data-desk-card]', { rotateX: [48, 0], scale: [0.84, 1], opacity: [0, 1], ease: 'outQuad', duration: 760 }, 240);
+    });
+    return () => {
+      scope.revert();
+    };
+  }, [moves]);
+
+  const spot = (e: React.PointerEvent | React.MouseEvent, box: DOMRect) => ({ x: e.clientX - box.left, y: e.clientY - box.top });
+  const onControl = (e: React.SyntheticEvent) => !!(e.target as Element).closest('a,button');
 
   return (
-    <>
+    <div
+      ref={root}
+      className="relative isolate bg-plum-deep"
+      onPointerMove={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        const onPicture = spot(e, canvas.current!.getBoundingClientRect());
+        branch.current?.pointerAt(onPicture.x, onPicture.y);
+        const inHero = spot(e, stage.current!.getBoundingClientRect());
+        flight.current?.pointerAt(inHero.x, inHero.y, stage.current!.contains(e.target as Node) && !onControl(e));
+      }}
+      onPointerLeave={() => {
+        branch.current?.pointerGone();
+        flight.current?.pointerGone();
+      }}
+    >
+      {/* One picture behind the headline and the calendar. It stays put while they pass over it. */}
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="sticky top-0 h-lvh overflow-hidden">
+          <div data-photo className="absolute inset-0 origin-[58%_52%]">
+            <Image
+              src="/media/hero/aisle.webp"
+              alt="An aisle lit by candles at dusk, leading to a poruwa draped in cream cloth and white flowers"
+              fill
+              preload
+              sizes="(orientation: portrait) 180vh, 100vw"
+              className="object-cover object-[62%_50%] max-md:portrait:object-[56%_50%]"
+            />
+          </div>
+          <div data-shade className="absolute inset-0">
+            <div className="absolute inset-0 bg-linear-to-t from-plum-deep/95 via-plum-deep/55 via-55% to-transparent to-85% lg:bg-[radial-gradient(95%_120%_at_0%_85%,rgb(35_20_30/.92)_0%,rgb(35_20_30/.7)_38%,transparent_74%)]" />
+          </div>
+          <div data-veil className="absolute inset-0 bg-plum-deep/45 opacity-0" />
+          <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-plum-deep/60 to-transparent" />
+          <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+        </div>
+      </div>
+
       <section
         ref={stage}
         aria-label="Welcome"
-        className="relative isolate flex h-svh min-h-[34rem] flex-col justify-end overflow-hidden bg-plum-deep"
-        onPointerMove={(e) => {
-          if (e.pointerType !== 'mouse') return;
-          const { x, y, onControl } = spot(e);
-          flight.current?.pointerAt(x, y, !onControl);
-        }}
-        onPointerLeave={() => flight.current?.pointerGone()}
+        className="relative flex h-svh min-h-[34rem] flex-col justify-end overflow-hidden"
         onClick={(e) => {
-          const { x, y, onControl } = spot(e);
-          if (!onControl && moves && !paused) flight.current?.release(x, y);
+          if (onControl(e) || !moves || paused) return;
+          const onPicture = spot(e, canvas.current!.getBoundingClientRect());
+          branch.current?.tap(onPicture.x, onPicture.y);
+          const inHero = spot(e, stage.current!.getBoundingClientRect());
+          flight.current?.release(inHero.x, inHero.y);
         }}
       >
-        <picture>
-          <source media={TALL} srcSet={CLIPS.tall.still} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={CLIPS.wide.still}
-            alt="A poruwa hung with roses and orchids in a palm garden at dusk, its candles lit"
-            fetchPriority="high"
-            className="absolute inset-0 -z-10 h-full w-full object-cover object-[75%_50%] max-md:portrait:object-[35%_50%]"
-          />
-        </picture>
-        <video
-          ref={video}
-          muted
-          loop
-          playsInline
-          autoPlay
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlaying={() => setPlaying(true)}
-          className={`absolute inset-0 -z-10 h-full w-full object-cover object-[75%_50%] transition-opacity duration-700 max-md:portrait:object-[35%_50%] ${playing ? 'opacity-100' : 'opacity-0'}`}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-linear-to-t from-plum-deep/90 via-plum-deep/40 via-50% to-transparent to-80% lg:bg-[radial-gradient(95%_120%_at_0%_85%,rgb(35_20_30/.88)_0%,rgb(35_20_30/.62)_38%,transparent_72%)]"
-        />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-28 bg-linear-to-t from-plum-deep/85 to-transparent" />
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-32 bg-linear-to-b from-plum-deep/60 to-transparent" />
-
-        <div ref={copy} className="mx-auto w-full max-w-7xl px-5 pb-20 lg:px-8 lg:pb-24">
+        <div ref={copy} data-hero-copy className="mx-auto w-full max-w-7xl px-5 pb-20 lg:px-8 lg:pb-24">
           <h1 ref={title} className="text-display w-fit max-w-[15ch] text-petal">
             From Nekath to homecoming, your whole wedding in one plan.
           </h1>
           <div data-hero-after className="mt-6 flex max-w-2xl flex-col gap-5">
-            <p ref={intro} className="max-w-md text-lg text-petal">Venues, photographers, cars, cakes and dancers in Matara, booked by the date they are free.</p>
-            <div className="flex flex-wrap gap-3">
-              <Button asChild size="lg" variant="flame">
+            <p className="max-w-md text-lg text-petal">Venues, photographers, cars, cakes and dancers in Matara, booked by the date they are free.</p>
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              <Button asChild size="lg" variant="flame" className="max-sm:px-4.5">
                 <a href="#date">Check your date</a>
               </Button>
-              <Button asChild size="lg" variant="glass">
+              <Button asChild size="lg" variant="glass" className="max-sm:px-4.5">
                 <Link href="/vendors">See all vendors</Link>
               </Button>
             </div>
@@ -230,7 +254,7 @@ export function Hero() {
 
         {/* On the left: the chat button sits in the other corner. */}
         {moves ? (
-          <div className="absolute inset-x-0 bottom-0">
+          <div data-hero-hint className="absolute inset-x-0 bottom-0">
             <div className="mx-auto flex max-w-7xl items-center gap-3 px-5 pb-5 text-sm text-petal/90 lg:px-8">
               <button
                 type="button"
@@ -240,13 +264,16 @@ export function Hero() {
                 {paused ? <Play className="size-4" aria-hidden="true" /> : <Pause className="size-4" aria-hidden="true" />}
                 <span className="sr-only">{paused ? 'Play the animation' : 'Pause the animation'}</span>
               </button>
-              <p className="pointer-events-none hidden pointer-fine:block">Hold still and one may land on you. Click to let another go.</p>
-              <p className="pointer-events-none max-w-32 leading-snug pointer-fine:hidden">Tap the garden to let one go.</p>
+              <p className="pointer-events-none hidden pointer-fine:block">Brush the araliya and it opens. Click to shake some petals loose.</p>
+              <p className="pointer-events-none max-w-28 leading-snug pointer-fine:hidden">Tap the araliya to shake it.</p>
             </div>
           </div>
         ) : null}
       </section>
       <div id="hero-end" />
-    </>
+      <div data-desk className="perspective-[1400px]">
+        {children}
+      </div>
+    </div>
   );
 }
